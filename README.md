@@ -93,6 +93,7 @@ Three services, one monorepo, one Docker network.
 <!-- - Live demo: [ideavault.app](https://ideavault.app) add when deployed -->
 - Decision log: [DECISION_LOG.md](./DECISION_LOG.md)
 - Architecture diagram: [docs/architecture.svg](./docs/architecture.svg)
+- IdeaVault Architecture: [How It Works](https://drive.google.com/file/d/12ll_RisEnZhDj9ryPUFW8hzOBATpBPkV/view?usp=sharing)
 
 ## Running locally
 
