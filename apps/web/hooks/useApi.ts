@@ -64,6 +64,12 @@ export function useApi() {
                     },
                 }).then(res => res.data)
             ),
+                retryIdea: (id: string) =>
+            authRequest(token =>
+                apiClient.post(`/api/ideas/${id}/retry`, {}, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }).then(res => res.data)
+            ),    
 
         getCheckin: () =>
             authRequest(token =>
@@ -86,6 +92,7 @@ export function useApi() {
                 }).then(res => res.data)
             ),
 
+
         createGoal: (data: { title: string; why?: string; estimatedHours?: number }) =>
             authRequest(token =>
                 apiClient.post('/api/goals', data, {
@@ -106,6 +113,13 @@ export function useApi() {
                     headers: { Authorization: `Bearer ${token}` },
                 }).then(res => res.data)
             ),
+                    getSimilar: (id: string) =>
+            authRequest(token =>
+                apiClient.get(`/api/ideas/${id}/similar`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }).then(res => res.data)
+            ),
+
 
         getGraph: () =>
             authRequest(token =>

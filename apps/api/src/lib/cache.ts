@@ -51,4 +51,9 @@ export const cache = {
         await redis.publish('goals:due', payload)
         console.log(`[PubSub] Published goals:due for user ${clerkId} — ${goals.length} goals`)
     },
+        // Publish enrichment failed event
+    async publishEnrichmentFailed(clerkId: string, ideaId: string) {
+        await redis.publish('enrichment:failed', JSON.stringify({ clerkId, ideaId }))
+        console.log(`[PubSub] Published enrichment:failed for idea ${ideaId}`)
+    }
 }

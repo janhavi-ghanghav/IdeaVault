@@ -2,6 +2,7 @@ import fastify, { FastifyInstance } from "fastify"
 import { authenticate } from "../plugins/auth"
 import { prisma } from "../lib/prisma"
 import { FocusRecSchema } from "../schemas/enrichment"
+import { CheckinSchema } from '../schemas/ideas'
 
 export function focusRoutes(fastify: FastifyInstance) {
 
@@ -18,8 +19,7 @@ export function focusRoutes(fastify: FastifyInstance) {
 
 
     fastify.post('/focus/checkin', { preHandler: authenticate }, async (request, reply) => {
-        const { availableHours, energyLevel, domainLeaning } = request.body as { availableHours: number, energyLevel: number, domainLeaning?: string }
-
+const { availableHours, energyLevel, domainLeaning } = CheckinSchema.parse(request.body)
         if (availableHours == null || energyLevel == null) {
             return reply.status(400).send({ error: 'availableHours and energyLevel are required' })
         }
@@ -58,7 +58,7 @@ export function focusRoutes(fastify: FastifyInstance) {
             `${process.env.AI_WORKER_URL ?? 'http://localhost:8000'}/focus`,
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'x-worker-secret': process.env.AI_WORKER_SECRET ?? '', },
                 body: JSON.stringify({
                     availableHours,
                     energyLevel,
@@ -95,7 +95,7 @@ export function focusRoutes(fastify: FastifyInstance) {
                 userId: request.userId,
                 availableHours,
                 energyLevel,
-                domainLeaning: domainLeaning as any ?? null,
+                domainLeaning: domainLeaning ?? null,
                 focusRec: JSON.stringify(focusRec),
                 weekStart,
             }

@@ -1,4 +1,7 @@
 # import os
+import os
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI
 from datetime import datetime
 
@@ -32,13 +35,11 @@ resource = Resource.create({
 
 provider = TracerProvider(resource=resource)
 
-exporter = OTLPSpanExporter(
-    endpoint="http://localhost:4318/v1/traces"
-)
-
-provider.add_span_processor(
-    BatchSpanProcessor(exporter)
-)
+otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+if otlp_endpoint:
+    provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=otlp_endpoint))
+    )
 
 trace.set_tracer_provider(provider)
 
@@ -54,7 +55,13 @@ set_global_textmap(
 FastAPIInstrumentor.instrument_app(app)
 
 # ---- Routes ----
-
+@app.middleware("http")
+async def require_secret(request: Request, call_next):
+    secret = os.getenv("AI_WORKER_SECRET")
+    if secret and request.url.path != "/health":
+        if request.headers.get("x-worker-secret") != secret:
+            return JSONResponse({"detail": "Unauthorized"}, status_code=401)
+    return await call_next(request)
 @app.get("/health")
 def health():
     return {

@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify'
-import { verifyToken } from '@clerk/backend'
+import { verifyToken, createClerkClient } from '@clerk/backend'
 import { prisma } from '../lib/prisma'
 
 declare module 'fastify' {
@@ -7,6 +7,8 @@ declare module 'fastify' {
     userId: string
   }
 }
+
+const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! })
 
 export async function authenticate(request: FastifyRequest, reply: FastifyReply) {
   const authHeader = request.headers.authorization
@@ -18,14 +20,21 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
 
   try {
     const payload = await verifyToken(token, {
-      secretKey: process.env.CLERK_SECRET_KEY!
+      secretKey: process.env.CLERK_SECRET_KEY!,
     })
     const clerkId = payload.sub
 
-    const user = await prisma.user.findUnique({ where: { clerkId } })
+    let user = await prisma.user.findUnique({ where: { clerkId } })
 
+    // The webhook cannot reach localhost, so create the row on first use.
     if (!user) {
-      return reply.status(401).send({ error: 'User not found' })
+      const clerkUser = await clerk.users.getUser(clerkId)
+      const email = clerkUser.emailAddresses[0]?.emailAddress ?? `${clerkId}@unknown.local`
+      user = await prisma.user.upsert({
+        where: { clerkId },
+        update: {},
+        create: { clerkId, email },
+      })
     }
 
     request.userId = user.id

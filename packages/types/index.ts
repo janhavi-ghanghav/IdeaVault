@@ -1,6 +1,5 @@
 export type Domain = 'DEV' | 'BUSINESS' | 'CREATIVE' | 'HEALTH' | 'TRAVEL' | 'LEARNING' | 'LIFE'
-export type IdeaStatus = 'PENDING' | 'ENRICHED' | 'ACTIVE' | 'PARKED' | 'ARCHIVED'
-
+export type IdeaStatus = 'PENDING' | 'ENRICHED' | 'ACTIVE' | 'PARKED' | 'ARCHIVED' | 'FAILED'
 export interface Enrichment{
     id: string;
     ideaId: string

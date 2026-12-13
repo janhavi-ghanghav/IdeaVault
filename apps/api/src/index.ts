@@ -15,7 +15,8 @@ import { graphRoutes } from './routes/graph'
 import { scheduleDailyReviewCheck } from './queue/review.worker'
 import { prisma } from './lib/prisma'
 import { redis } from './queue'
-
+import { ZodError } from 'zod'
+import { verifyToken } from '@clerk/backend'
 const isDev = process.env.NODE_ENV !== 'production'
 
 const server = Fastify({
@@ -28,9 +29,10 @@ const server = Fastify({
     : true
 })
 
-const httpServer = createServer(server.server)
-export const io = new Server(httpServer, {
-  cors: { origin: 'http://localhost:3000', methods: ['GET', 'POST'] }
+const WEB_ORIGINS = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',')
+
+export const io = new Server(server.server, {
+  cors: { origin: WEB_ORIGINS, methods: ['GET', 'POST'] }
 })
 
 server.addContentTypeParser('application/json', { parseAs: 'string' }, function (req, body, done) {
@@ -38,7 +40,8 @@ server.addContentTypeParser('application/json', { parseAs: 'string' }, function 
     const json = JSON.parse(body as string)
       ; (req as any).rawBody = body
     done(null, json)
-  } catch (err: any) {
+    } catch (err: any) {
+    err.statusCode = 400
     done(err, undefined)
   }
 })
@@ -46,32 +49,63 @@ server.addContentTypeParser('application/json', { parseAs: 'string' }, function 
 server.decorateRequest('userId', '')
 
 server.register(cors, {
-  origin: 'http://localhost:3000',
+  origin: WEB_ORIGINS,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 })
 
+server.setErrorHandler((err, request, reply) => {
+  if (err instanceof ZodError) {
+    return reply.status(400).send({
+      error: 'Invalid request',
+      issues: err.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
+    })
+  }
+  request.log.error(err)
+  const status = (err as { statusCode?: number }).statusCode ?? 500
+  return reply.status(status).send({
+    error: status >= 500 ? 'Internal server error' : (err as Error).message,
+  })
+})
 server.register(helmet)
 server.register(webhookRoutes, { prefix: '/api' })
 server.register(ideasRoutes, { prefix: '/api' })
 server.register(focusRoutes, { prefix: '/api' })
 server.register(goalsRoutes, { prefix: '/api' })
 const bullBoardAdapter = setupBullBoard()
-server.register(bullBoardAdapter.registerPlugin(), { prefix: '/admin/queues' })
+server.register(async scoped => {
+  scoped.addHook('onRequest', async (req, reply) => {
+    if (isDev) return // open on localhost only
+    const expected =
+      'Basic ' + Buffer.from(`admin:${process.env.ADMIN_PASSWORD ?? ''}`).toString('base64')
+    if (!process.env.ADMIN_PASSWORD || req.headers.authorization !== expected) {
+      reply.header('WWW-Authenticate', 'Basic realm="queues"')
+      return reply.status(401).send('Unauthorized')
+    }
+  })
+  scoped.register(bullBoardAdapter.registerPlugin(), { prefix: '/admin/queues' })
+})
 server.register(graphRoutes, { prefix: '/api' })
 
-io.on('connection', (socket) => {
-  console.log(`[Socket.IO] Client connected: ${socket.id}`)
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token
+    const payload = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY! })
+    socket.data.clerkId = payload.sub
+    next()
+  } catch {
+    next(new Error('unauthorized'))
+  }
+})
 
-  socket.on('join', (userId: string) => {
-    socket.join(`user:${userId}`)
-    console.log(`[Socket.IO] User ${userId} joined their room`)
-  })
+io.on('connection', (socket) => {
+  // Room comes from the verified token, never from the client.
+  socket.join(`user:${socket.data.clerkId}`)
+  console.log(`[Socket.IO] Client connected: ${socket.id}`)
 
   socket.on('disconnect', () => {
     console.log(`[Socket.IO] Client disconnected: ${socket.id}`)
   })
-
 })
 
 subscriber.subscribe('enrichment:complete', (err) => {
@@ -84,6 +118,10 @@ subscriber.subscribe('enrichment:complete', (err) => {
 subscriber.subscribe('goals:due', (err) => {
   if (err) console.error('[PubSub] Subscribe error:', err)
   else console.log('[PubSub] Subscribed to goals:due')
+})
+subscriber.subscribe('enrichment:failed', (err) => {
+  if (err) console.error('[PubSub] Subscribe error:', err)
+  else console.log('[PubSub] Subscribed to enrichment:failed')
 })
 
 subscriber.on('message', (channel, message) => {
@@ -102,6 +140,12 @@ subscriber.on('message', (channel, message) => {
     const { clerkId, goals } = JSON.parse(message)
     console.log(`[PubSub] Received goals:due for user ${clerkId}`)
     io.to(`user:${clerkId}`).emit('goals:due', { goals })
+  }
+
+  if (channel === 'enrichment:failed') {
+    const { clerkId, ideaId } = JSON.parse(message)
+    console.log(`[PubSub] Received enrichment:failed for idea ${ideaId}`)
+    io.to(`user:${clerkId}`).emit('enrichment:failed', { ideaId })
   }
 })
 
@@ -144,11 +188,9 @@ server.get('/ready', async (request, reply) => {
 
 const start = async () => {
   try {
-    await server.listen({ port: 3001, host: '0.0.0.0' })
+    await server.listen({ port: Number(process.env.PORT ?? 3001), host: '0.0.0.0' })
 
-    httpServer.listen(3002, () => {
-      console.log('[Socket] Socket.io server listening on port 3002')
-    })
+    if (process.env.RUN_WORKERS === 'true') await import('./queue/worker')
   } catch (err) {
     server.log.error(err)
     process.exit(1)

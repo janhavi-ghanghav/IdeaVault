@@ -1,15 +1,24 @@
 'use client'
+
 import { Idea } from '@idea-vault/types'
 import { getDomain } from '@/lib/domainConfig'
 import { useState } from 'react'
+
 interface Props {
   ideas: Idea[]
   onCardClick: (idea: Idea) => void
   onDelete: (id: string) => void
+  onRetry: (id: string) => void
 }
 
-export function RecentCaptures({ ideas, onCardClick, onDelete }: Props) {
+export function RecentCaptures({
+  ideas,
+  onCardClick,
+  onDelete,
+  onRetry,
+}: Props) {
   const [showAll, setShowAll] = useState(false)
+
   if (ideas.length === 0) return null
 
   const recent = [...ideas]
@@ -18,66 +27,80 @@ export function RecentCaptures({ ideas, onCardClick, onDelete }: Props) {
 
   return (
     <div style={{ marginBottom: 32 }}>
-      {/* Section header */}
-     {/* Section header */}
-      <div style={{
-        display: 'flex', alignItems: 'center',
-        justifyContent: 'space-between', marginBottom: 12,
-      }}>
-        <p style={{
-          fontSize: 11, fontWeight: 500,
-          color: 'var(--text-3)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.7px',
-          fontFamily: 'var(--font-mono)',
-        }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 12,
+        }}
+      >
+        <p
+          style={{
+            fontSize: 11,
+            fontWeight: 500,
+            color: 'var(--text-3)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.7px',
+            fontFamily: 'var(--font-mono)',
+          }}
+        >
           Recent captures
         </p>
+
         <button
-          onClick={() => setShowAll(p => !p)}
+          onClick={() => setShowAll((p) => !p)}
           style={{
-            fontSize: 11, color: 'var(--em)',
-            background: 'none', border: 'none',
-            cursor: 'pointer', padding: 0,
+            fontSize: 11,
+            color: 'var(--em)',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 0,
           }}
         >
           {showAll ? 'Show less' : `View all ${ideas.length}`}
         </button>
       </div>
 
-      {/* Horizontal scroll or full grid */}
       {showAll ? (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-          gap: 10,
-        }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gap: 10,
+          }}
+        >
           {[...ideas]
             .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-            .map(idea => (
+            .map((idea) => (
               <RecentCard
                 key={idea.id}
                 idea={idea}
                 onClick={() => onCardClick(idea)}
                 onDelete={onDelete}
+                onRetry={onRetry}
               />
             ))}
         </div>
       ) : (
-        <div style={{
-          display: 'flex',
-          gap: 10,
-          overflowX: 'auto',
-          paddingBottom: 4,
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        }}>
-          {recent.map(idea => (
+        <div
+          style={{
+            display: 'flex',
+            gap: 10,
+            overflowX: 'auto',
+            paddingBottom: 4,
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+          }}
+        >
+          {recent.map((idea) => (
             <RecentCard
               key={idea.id}
               idea={idea}
               onClick={() => onCardClick(idea)}
               onDelete={onDelete}
+              onRetry={onRetry}
             />
           ))}
         </div>
@@ -85,17 +108,25 @@ export function RecentCaptures({ ideas, onCardClick, onDelete }: Props) {
     </div>
   )
 }
-
-function RecentCard({ idea, onClick, onDelete }: {
+function RecentCard({
+  idea,
+  onClick,
+  onDelete,
+  onRetry,
+}: {
   idea: Idea
   onClick: () => void
   onDelete: (id: string) => void
+  onRetry: (id: string) => void
 }) {
   const enriched = !!idea.enrichment
+  const failed = idea.status === 'FAILED'
+
   const { accent, bg: domainBg } = getDomain(idea.domain)
 
   const date = new Date(idea.createdAt).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric',
+    month: 'short',
+    day: 'numeric',
   })
 
   return (
@@ -171,7 +202,7 @@ function RecentCard({ idea, onClick, onDelete }: {
           {idea.rawDump}
         </p>
 
-        {/* Footer */}
+                {/* Footer */}
         <div style={{
           display: 'flex', alignItems: 'center',
           justifyContent: 'space-between',
@@ -181,27 +212,41 @@ function RecentCard({ idea, onClick, onDelete }: {
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <div style={{
               width: 5, height: 5, borderRadius: '50%',
-              background: enriched ? '#059669' : '#F59E0B',
+              background: failed ? '#DC2626' : enriched ? '#059669' : '#F59E0B',
               flexShrink: 0,
-              animation: enriched ? 'none' : 'pulse 1.5s ease-in-out infinite',
+              animation: enriched || failed ? 'none' : 'pulse 1.5s ease-in-out infinite',
             }} />
-            <span style={{ fontSize: 9, color: 'var(--text-3)' }}>
-              {enriched ? 'AI enriched' : 'Enriching...'}
+            <span style={{ fontSize: 9, color: failed ? '#DC2626' : 'var(--text-2)' }}>
+              {failed ? 'Enrichment failed' : enriched ? 'AI enriched' : 'Enriching...'}
             </span>
           </div>
-          <button
-            onClick={e => { e.stopPropagation(); onDelete(idea.id) }}
-            style={{
-              fontSize: 9, color: 'var(--text-3)',
-              background: 'none', border: 'none',
-              cursor: 'pointer', padding: 0,
-              transition: 'color 0.15s',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.color = '#DC2626')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-3)')}
-          >
-            delete
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {failed && (
+              <button
+                onClick={e => { e.stopPropagation(); onRetry(idea.id) }}
+                style={{
+                  fontSize: 9, fontWeight: 600, color: 'var(--em-text)',
+                  background: 'var(--em-light)', border: 'none',
+                  borderRadius: 4, padding: '2px 6px', cursor: 'pointer',
+                }}
+              >
+                retry
+              </button>
+            )}
+            <button
+              onClick={e => { e.stopPropagation(); onDelete(idea.id) }}
+              style={{
+                fontSize: 9, color: 'var(--text-2)',
+                background: 'none', border: 'none',
+                cursor: 'pointer', padding: 0,
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.color = '#DC2626')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-2)')}
+            >
+              delete
+            </button>
+          </div>
         </div>
       </div>
     </div>

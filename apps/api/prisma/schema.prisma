@@ -16,13 +16,13 @@ enum Domain {
   LEARNING
   LIFE
 }
-
 enum IdeaStatus {
   PENDING
   ENRICHED
   ACTIVE
   PARKED
   ARCHIVED
+  FAILED
 }
 
 enum GoalStatus {

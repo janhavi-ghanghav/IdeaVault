@@ -21,7 +21,9 @@ const sdk = new NodeSDK({
   ],
 })
 
-sdk.start()
+if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
+  sdk.start()
+}
 console.log('[Tracing] OpenTelemetry started — exporting to Jaeger')
 
 process.on('SIGTERM', () => {
