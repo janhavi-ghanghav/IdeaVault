@@ -16,7 +16,7 @@ import { scheduleDailyReviewCheck } from './queue/review.worker'
 import { prisma } from './lib/prisma'
 import { redis } from './queue'
 import { ZodError } from 'zod'
-
+import { verifyToken } from '@clerk/backend'
 const isDev = process.env.NODE_ENV !== 'production'
 
 const server = Fastify({
@@ -75,18 +75,25 @@ const bullBoardAdapter = setupBullBoard()
 server.register(bullBoardAdapter.registerPlugin(), { prefix: '/admin/queues' })
 server.register(graphRoutes, { prefix: '/api' })
 
-io.on('connection', (socket) => {
-  console.log(`[Socket.IO] Client connected: ${socket.id}`)
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token
+    const payload = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY! })
+    socket.data.clerkId = payload.sub
+    next()
+  } catch {
+    next(new Error('unauthorized'))
+  }
+})
 
-  socket.on('join', (userId: string) => {
-    socket.join(`user:${userId}`)
-    console.log(`[Socket.IO] User ${userId} joined their room`)
-  })
+io.on('connection', (socket) => {
+  // Room comes from the verified token, never from the client.
+  socket.join(`user:${socket.data.clerkId}`)
+  console.log(`[Socket.IO] Client connected: ${socket.id}`)
 
   socket.on('disconnect', () => {
     console.log(`[Socket.IO] Client disconnected: ${socket.id}`)
   })
-
 })
 
 subscriber.subscribe('enrichment:complete', (err) => {

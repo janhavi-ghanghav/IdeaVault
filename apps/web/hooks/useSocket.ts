@@ -1,76 +1,59 @@
 'use client'
-import { useAuth } from "@clerk/nextjs"
-import { useEffect, useRef } from "react"
-import { io, Socket } from "socket.io-client"
+import { useAuth } from '@clerk/nextjs'
+import { useEffect, useRef } from 'react'
+import { io, Socket } from 'socket.io-client'
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3002'
+
 let socket: Socket | null = null
+let tokenGetter: (() => Promise<string | null>) | null = null
 
 interface SocketHandlers {
-    onEnrichmentComplete: (data: { ideaId: string, enrichment: any }) => void
-    onGoalsDue?: (data: { goals: any[] }) => void
+  onEnrichmentComplete: (data: { ideaId: string; enrichment: any }) => void
+  onGoalsDue?: (data: { goals: any[] }) => void
 }
 
 export function useSocket(handlers: SocketHandlers) {
-    const { userId } = useAuth()
-    const handlersRef = useRef(handlers)
-    handlersRef.current = handlers
+  const { userId, getToken } = useAuth()
+  const handlersRef = useRef(handlers)
+  handlersRef.current = handlers
 
-    useEffect(() => {
-        if (!userId) return
+  useEffect(() => {
+    if (!userId) {
+      socket?.disconnect()
+      return
+    }
 
-        if (!socket) {
-            socket = io(SOCKET_URL, {
-                transports: ['websocket'],
-                reconnection: true,
-                reconnectionAttempts: 5,
-                reconnectionDelay: 1000,
-                autoConnect: false,
-            })
-        }
+    tokenGetter = getToken
 
-        if (!socket.connected) {
-            socket.connect()
-        }
+    if (!socket) {
+      socket = io(SOCKET_URL, {
+        transports: ['websocket'],
+        reconnection: true,
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000,
+        autoConnect: false,
+        // Called on every (re)connect, so the token is always fresh.
+        auth: cb => {
+          const get = tokenGetter
+          if (!get) return cb({})
+          get().then(token => cb({ token })).catch(() => cb({}))
+        },
+      })
+    }
 
-        const handleConnect = () => {
-            console.log('[Socket] Connected, joining room for: ', userId)
-            socket?.emit('join', userId)
-        }
+    if (!socket.connected) socket.connect()
 
-        const handleEnrichment = (data: { ideaId: string, enrichment: any }) => {
-            console.log(`[Socket] Enrichment received for idea: ${data.ideaId}`)
-            handlersRef.current.onEnrichmentComplete(data)
-        }
+    const onEnrichment = (data: { ideaId: string; enrichment: any }) =>
+      handlersRef.current.onEnrichmentComplete(data)
+    const onGoalsDue = (data: { goals: any[] }) => handlersRef.current.onGoalsDue?.(data)
 
-        const handleGoalsDue = (data: { goals: any[] }) => {
-            console.log(`[Socket] Goals due received: ${data.goals.length} goals`)
-            handlersRef.current.onGoalsDue?.(data)
-        }
+    socket.on('enrichment:complete', onEnrichment)
+    socket.on('goals:due', onGoalsDue)
 
-        const handleReconnect = () => {
-            console.log('[Socket] Reconnected, rejoining room')
-            socket?.emit('join', userId)
-        }
-
-        if (socket.connected) {
-            socket.emit('join', userId)
-        }
-
-        socket.onAny((event, ...args) => {
-            console.log('[Socket ANY]', event, args)
-        })
-
-        socket.on('connect', handleConnect)
-        socket.on('enrichment:complete', handleEnrichment)
-        socket.on('goals:due', handleGoalsDue)
-        socket.on('reconnect', handleReconnect)
-
-        return () => {
-            socket?.off('connect', handleConnect)
-            socket?.off('enrichment:complete', handleEnrichment)
-            socket?.off('goals:due', handleGoalsDue)
-            socket?.off('reconnect', handleReconnect)
-        }
-    }, [userId])
+    return () => {
+      socket?.off('enrichment:complete', onEnrichment)
+      socket?.off('goals:due', onGoalsDue)
+    }
+  }, [userId, getToken])
 }
