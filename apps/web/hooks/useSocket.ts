@@ -3,7 +3,7 @@ import { useAuth } from '@clerk/nextjs'
 import { useEffect, useRef } from 'react'
 import { io, Socket } from 'socket.io-client'
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3002'
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001'
 
 let socket: Socket | null = null
 let tokenGetter: (() => Promise<string | null>) | null = null

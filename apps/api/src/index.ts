@@ -29,9 +29,10 @@ const server = Fastify({
     : true
 })
 
-const httpServer = createServer(server.server)
-export const io = new Server(httpServer, {
-  cors: { origin: 'http://localhost:3000', methods: ['GET', 'POST'] }
+const WEB_ORIGINS = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',')
+
+export const io = new Server(server.server, {
+  cors: { origin: WEB_ORIGINS, methods: ['GET', 'POST'] }
 })
 
 server.addContentTypeParser('application/json', { parseAs: 'string' }, function (req, body, done) {
@@ -48,7 +49,7 @@ server.addContentTypeParser('application/json', { parseAs: 'string' }, function 
 server.decorateRequest('userId', '')
 
 server.register(cors, {
-  origin: 'http://localhost:3000',
+  origin: WEB_ORIGINS,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 })
@@ -187,11 +188,9 @@ server.get('/ready', async (request, reply) => {
 
 const start = async () => {
   try {
-    await server.listen({ port: 3001, host: '0.0.0.0' })
+    await server.listen({ port: Number(process.env.PORT ?? 3001), host: '0.0.0.0' })
 
-    httpServer.listen(3002, () => {
-      console.log('[Socket] Socket.io server listening on port 3002')
-    })
+    if (process.env.RUN_WORKERS === 'true') await import('./queue/worker')
   } catch (err) {
     server.log.error(err)
     process.exit(1)

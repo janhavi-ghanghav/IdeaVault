@@ -215,7 +215,7 @@ const { query } = SearchSchema.parse(request.body)
       `${process.env.AI_WORKER_URL ?? 'http://localhost:8000'}/embed`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-worker-secret': process.env.AI_WORKER_SECRET ?? '' },
         body: JSON.stringify({ text: query }),
         signal: AbortSignal.timeout(10000),
       }

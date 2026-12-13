@@ -37,7 +37,7 @@ const worker = new Worker<EnrichmentJobData>(
       return { skipped: true }
     }
 
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-worker-secret': process.env.AI_WORKER_SECRET ?? '', }
     propagation.inject(context.active(), headers)
 
     const aiResponse = await fetch(
@@ -46,7 +46,7 @@ const worker = new Worker<EnrichmentJobData>(
         method: 'POST',
         headers,
         body: JSON.stringify({ ideaId, title, rawDump, domain }),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(150000),
       }
     )
 

@@ -58,7 +58,7 @@ const { availableHours, energyLevel, domainLeaning } = CheckinSchema.parse(reque
             `${process.env.AI_WORKER_URL ?? 'http://localhost:8000'}/focus`,
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'x-worker-secret': process.env.AI_WORKER_SECRET ?? '', },
                 body: JSON.stringify({
                     availableHours,
                     energyLevel,

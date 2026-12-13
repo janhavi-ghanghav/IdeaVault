@@ -1,4 +1,7 @@
 # import os
+import os
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI
 from datetime import datetime
 
@@ -54,7 +57,13 @@ set_global_textmap(
 FastAPIInstrumentor.instrument_app(app)
 
 # ---- Routes ----
-
+@app.middleware("http")
+async def require_secret(request: Request, call_next):
+    secret = os.getenv("AI_WORKER_SECRET")
+    if secret and request.url.path != "/health":
+        if request.headers.get("x-worker-secret") != secret:
+            return JSONResponse({"detail": "Unauthorized"}, status_code=401)
+    return await call_next(request)
 @app.get("/health")
 def health():
     return {
