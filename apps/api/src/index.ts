@@ -72,7 +72,18 @@ server.register(ideasRoutes, { prefix: '/api' })
 server.register(focusRoutes, { prefix: '/api' })
 server.register(goalsRoutes, { prefix: '/api' })
 const bullBoardAdapter = setupBullBoard()
-server.register(bullBoardAdapter.registerPlugin(), { prefix: '/admin/queues' })
+server.register(async scoped => {
+  scoped.addHook('onRequest', async (req, reply) => {
+    if (isDev) return // open on localhost only
+    const expected =
+      'Basic ' + Buffer.from(`admin:${process.env.ADMIN_PASSWORD ?? ''}`).toString('base64')
+    if (!process.env.ADMIN_PASSWORD || req.headers.authorization !== expected) {
+      reply.header('WWW-Authenticate', 'Basic realm="queues"')
+      return reply.status(401).send('Unauthorized')
+    }
+  })
+  scoped.register(bullBoardAdapter.registerPlugin(), { prefix: '/admin/queues' })
+})
 server.register(graphRoutes, { prefix: '/api' })
 
 io.use(async (socket, next) => {
