@@ -4,6 +4,7 @@ import { authenticate } from '../plugins/auth'
 import { enrichmentQueue } from '../queue'
 import { cache } from '../lib/cache'
 import {redis} from '../queue'
+import { CreateIdeaSchema, ListIdeasQuery, SearchSchema, UpdateIdeaSchema } from '../schemas/ideas'
 
 const RATE_LIMIT = {
   max: 10,
@@ -27,12 +28,9 @@ async function checkRateLimit(userId: string):Promise<{allowed:boolean, remainin
 export async function ideasRoutes(fastify: FastifyInstance) {
 
   fastify.get('/ideas', { preHandler: authenticate }, async (request, reply) => {
-    const { cursor, limit = '10', domain } = request.query as {
-      cursor?: string; limit?: string; domain?: string
-    }
-    const take = Math.min(parseInt(limit), 50)
-
-    const isDefaultQuery = !cursor && !domain && take == 10
+    const { cursor, limit, domain } = ListIdeasQuery.parse(request.query)
+const take = limit
+const isDefaultQuery = !cursor && !domain && take === 10
 
     if (isDefaultQuery) {
       const cached = await cache.getIdeas(request.userId)
@@ -42,7 +40,7 @@ export async function ideasRoutes(fastify: FastifyInstance) {
     }
 
     const ideas = await prisma.idea.findMany({
-      where: { userId: request.userId, ...(domain && { domain: domain as any }) },
+      where: { userId: request.userId, ...(domain && { domain}) },
       include: { enrichment: true },
       take: take + 1,
       ...(cursor && { skip: 1, cursor: { id: cursor } }),
@@ -59,9 +57,7 @@ export async function ideasRoutes(fastify: FastifyInstance) {
   })
 
   fastify.post('/ideas', { preHandler: authenticate }, async (request, reply) => {
-    const { title, rawDump, domain } = request.body as {
-      title: string; rawDump: string; domain: string
-    }
+          const { title, rawDump, domain } = CreateIdeaSchema.parse(request.body)
     if (!title || !rawDump || !domain) {
       return reply.status(400).send({ error: 'title, rawDump, and domain are required' })
     }
@@ -110,7 +106,7 @@ export async function ideasRoutes(fastify: FastifyInstance) {
 
   fastify.patch('/ideas/:id', { preHandler: authenticate }, async (request, reply) => {
     const { id } = request.params as { id: string }
-    const { title, status } = request.body as { title?: string; status?: string }
+    const { title, status } = UpdateIdeaSchema.parse(request.body)
     const existing = await prisma.idea.findFirst({ where: { id, userId: request.userId } })
     if (!existing) return reply.status(404).send({ error: 'Idea not found' })
     const idea = await prisma.idea.update({
@@ -176,8 +172,8 @@ export async function ideasRoutes(fastify: FastifyInstance) {
   })
 
   fastify.post('/ideas/search', { preHandler: authenticate }, async (request, reply) => {
-    const { query } = request.body as { query: string }
-    if (!query?.trim()) return reply.status(400).send({ error: 'query is required' })
+const { query } = SearchSchema.parse(request.body) 
+   if (!query?.trim()) return reply.status(400).send({ error: 'query is required' })
 
     const embedRes = await fetch(
       `${process.env.AI_WORKER_URL ?? 'http://localhost:8000'}/embed`,

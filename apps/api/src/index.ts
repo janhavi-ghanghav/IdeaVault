@@ -15,6 +15,7 @@ import { graphRoutes } from './routes/graph'
 import { scheduleDailyReviewCheck } from './queue/review.worker'
 import { prisma } from './lib/prisma'
 import { redis } from './queue'
+import { ZodError } from 'zod'
 
 const isDev = process.env.NODE_ENV !== 'production'
 
@@ -38,7 +39,8 @@ server.addContentTypeParser('application/json', { parseAs: 'string' }, function 
     const json = JSON.parse(body as string)
       ; (req as any).rawBody = body
     done(null, json)
-  } catch (err: any) {
+    } catch (err: any) {
+    err.statusCode = 400
     done(err, undefined)
   }
 })
@@ -51,6 +53,19 @@ server.register(cors, {
   allowedHeaders: ['Content-Type', 'Authorization'],
 })
 
+server.setErrorHandler((err, request, reply) => {
+  if (err instanceof ZodError) {
+    return reply.status(400).send({
+      error: 'Invalid request',
+      issues: err.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
+    })
+  }
+  request.log.error(err)
+  const status = (err as { statusCode?: number }).statusCode ?? 500
+  return reply.status(status).send({
+    error: status >= 500 ? 'Internal server error' : (err as Error).message,
+  })
+})
 server.register(helmet)
 server.register(webhookRoutes, { prefix: '/api' })
 server.register(ideasRoutes, { prefix: '/api' })
