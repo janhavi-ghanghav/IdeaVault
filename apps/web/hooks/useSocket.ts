@@ -11,6 +11,8 @@ let tokenGetter: (() => Promise<string | null>) | null = null
 interface SocketHandlers {
   onEnrichmentComplete: (data: { ideaId: string; enrichment: any }) => void
   onGoalsDue?: (data: { goals: any[] }) => void
+   onEnrichmentFailed?: (data: { ideaId: string }) => void
+  
 }
 
 export function useSocket(handlers: SocketHandlers) {
@@ -47,6 +49,8 @@ export function useSocket(handlers: SocketHandlers) {
     const onEnrichment = (data: { ideaId: string; enrichment: any }) =>
       handlersRef.current.onEnrichmentComplete(data)
     const onGoalsDue = (data: { goals: any[] }) => handlersRef.current.onGoalsDue?.(data)
+     const onFailed = (data: { ideaId: string }) => handlersRef.current.onEnrichmentFailed?.(data)
+    socket.on('enrichment:failed', onFailed)
 
     socket.on('enrichment:complete', onEnrichment)
     socket.on('goals:due', onGoalsDue)
@@ -54,6 +58,7 @@ export function useSocket(handlers: SocketHandlers) {
     return () => {
       socket?.off('enrichment:complete', onEnrichment)
       socket?.off('goals:due', onGoalsDue)
+     socket?.off('enrichment:failed', onFailed)
     }
   }, [userId, getToken])
 }

@@ -57,7 +57,13 @@ export default function DashboardPage() {
       : i
   ))
 },
+
     onGoalsDue: data => setDueGoals(data.goals),
+        onEnrichmentFailed: (data) => {
+      setIdeas(prev => prev.map(i =>
+        i.id === data.ideaId && i.status === 'PENDING' ? { ...i, status: 'FAILED' as any } : i
+      ))
+    },
   })
 
   const handleCreated = (newIdea?: any) => {
@@ -88,7 +94,17 @@ export default function DashboardPage() {
     await api.deleteIdea(id)
     setIdeas(prev => prev.filter(i => i.id !== id))
   }
-
+    const handleRetry = async (id: string) => {
+    clearError()
+    try {
+      await api.retryIdea(id)
+      setIdeas(prev => prev.map(i =>
+        i.id === id ? { ...i, status: 'PENDING' as any, enrichment: null } : i
+      ))
+    } catch (err) {
+      handleError(err)
+    }
+  }
   const handleStatusChange = async (id: string, status: string) => {
     await api.updateIdea(id, { status })
     setIdeas(prev =>
@@ -344,6 +360,7 @@ export default function DashboardPage() {
           ideas={filteredIdeas}
           onCardClick={setSelectedIdea}
           onDelete={handleDelete}
+          onRetry={handleRetry}
         />
 
         {/* Zone 2 — Workspace */}
