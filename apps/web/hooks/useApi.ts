@@ -92,6 +92,7 @@ export function useApi() {
                 }).then(res => res.data)
             ),
 
+
         createGoal: (data: { title: string; why?: string; estimatedHours?: number }) =>
             authRequest(token =>
                 apiClient.post('/api/goals', data, {
@@ -112,6 +113,13 @@ export function useApi() {
                     headers: { Authorization: `Bearer ${token}` },
                 }).then(res => res.data)
             ),
+                    getSimilar: (id: string) =>
+            authRequest(token =>
+                apiClient.get(`/api/ideas/${id}/similar`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }).then(res => res.data)
+            ),
+
 
         getGraph: () =>
             authRequest(token =>

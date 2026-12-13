@@ -1,6 +1,5 @@
 export type Domain = 'DEV' | 'BUSINESS' | 'CREATIVE' | 'HEALTH' | 'TRAVEL' | 'LEARNING' | 'LIFE'
-export type IdeaStatus = 'PENDING' | 'ENRICHED' | 'ACTIVE' | 'PARKED' | 'ARCHIVED'
-
+export type IdeaStatus = 'PENDING' | 'ENRICHED' | 'ACTIVE' | 'PARKED' | 'ARCHIVED' | 'FAILED'
 export interface Enrichment{
     id: string;
     ideaId: string
@@ -36,4 +35,3 @@ export const DOMAIN_COLORS: Record<Domain, { accent: string; bg: string; text: s
   LEARNING: { accent: '#d6821d', bg: '#fdf1de', text: '#9e5e12' },
   LIFE:     { accent: '#d6538f', bg: '#fdedf3', text: '#9e3a66' },
 }
-export type IdeaStatus = 'PENDING' | 'ENRICHED' | 'ACTIVE' | 'PARKED' | 'ARCHIVED' | 'FAILED'
