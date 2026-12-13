@@ -46,14 +46,17 @@ export default function DashboardPage() {
 
   useSocket({
     onEnrichmentComplete: (data: { ideaId: string; enrichment: any }) => {
-      setIdeas(prev =>
-        prev.map(i =>
-          i.id === data.ideaId
-            ? { ...i, status: 'ENRICHED' as any, enrichment: data.enrichment }
-            : i
-        )
-      )
-    },
+  setIdeas(prev => prev.map(i =>
+    i.id === data.ideaId
+      ? {
+          ...i,
+          // only upgrade PENDING; keep any status the user already chose
+          status: i.status === 'PENDING' ? ('ENRICHED' as any) : i.status,
+          enrichment: data.enrichment,
+        }
+      : i
+  ))
+},
     onGoalsDue: data => setDueGoals(data.goals),
   })
 
