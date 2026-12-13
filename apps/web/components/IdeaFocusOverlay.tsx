@@ -12,18 +12,17 @@ interface Props {
   onStatusChange: (id: string, status: string) => void
 }
 
-const STATUSES = ['ACTIVE', 'PARKED', 'ARCHIVED',] as const
-type IdeaStatus = typeof STATUSES[number];
+const STATUSES = ['ACTIVE', 'PARKED', 'ARCHIVED'] as const
+type BoardStatus = (typeof STATUSES)[number]
+
 const STATUS_STYLES: Record<string, string> = {
-  PENDING:
-    "bg-amber-500/10 text-amber-500 border border-amber-500/20",
-  ACTIVE:
-    "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
-  PARKED:
-    "bg-sky-500/10 text-sky-500 border border-sky-500/20",
-  ARCHIVED:
-    "bg-slate-500/10 text-slate-400 border border-slate-500/20",
-} as const;
+  PENDING: 'bg-amber-500/10 text-amber-600 border border-amber-500/20',
+  ENRICHED: 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20',
+  ACTIVE: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20',
+  PARKED: 'bg-sky-500/10 text-sky-500 border border-sky-500/20',
+  ARCHIVED: 'bg-slate-500/10 text-slate-400 border border-slate-500/20',
+}
+
 export function IdeaFocusOverlay({
   idea,
   onClose,
@@ -32,6 +31,7 @@ export function IdeaFocusOverlay({
 }: Props) {
   const { error, handleError, clearError } = useApiError()
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -47,18 +47,14 @@ export function IdeaFocusOverlay({
   }, [onClose])
 
   const cycleStatus = () => {
-    const next =
-      STATUSES[
-      (STATUSES.indexOf(idea.status as (typeof STATUSES)[number]) + 1) %
-      STATUSES.length
-      ]
-
+    const currentIdx = STATUSES.indexOf(idea.status as BoardStatus)
+    const next = STATUSES[(currentIdx + 1) % STATUSES.length]
     onStatusChange(idea.id, next)
   }
 
   return (
     <div
-      onClick={(e) => {
+      onClick={e => {
         if (e.target === e.currentTarget) onClose()
       }}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-6 backdrop-blur-xl"
@@ -70,7 +66,6 @@ export function IdeaFocusOverlay({
             <div className="flex-1">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1">
                 <div className="h-1.5 w-1.5 rounded-full bg-[var(--em)]" />
-
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-[var(--text-2)]">
                   {idea.domain}
                 </span>
@@ -99,7 +94,6 @@ export function IdeaFocusOverlay({
 
           <Card className="">
             <SectionTitle>Raw Capture</SectionTitle>
-
             <p className="whitespace-pre-wrap text-sm leading-7 text-[var(--text-2)]">
               {idea.rawDump}
             </p>
@@ -109,7 +103,9 @@ export function IdeaFocusOverlay({
             <div className="flex items-center justify-between gap-2">
               {/* Status */}
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[idea.status] ?? STATUS_STYLES.PENDING}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  STATUS_STYLES[idea.status] ?? STATUS_STYLES.PENDING
+                }`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 {idea.status}
@@ -119,24 +115,29 @@ export function IdeaFocusOverlay({
               <div className="flex items-center gap-2">
                 <button
                   onClick={cycleStatus}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border)]
-          bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium
-          text-[var(--text-1)] transition-colors
-          hover:bg-[var(--surface)]"
+                  className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text-1)] transition-colors hover:bg-[var(--surface)]"
                 >
                   Change
                 </button>
 
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="flex h-8 w-8 items-center justify-center
-          rounded-[var(--radius-sm)] border border-red-500/20
-          bg-red-500/5 text-red-500 transition-all duration-200
-          hover:border-red-500/40 hover:bg-red-500/10"
+                  className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-red-500/20 bg-red-500/5 text-red-500 transition-all duration-200 hover:border-red-500/40 hover:bg-red-500/10"
                   aria-label="Delete idea"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
-
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -147,7 +148,6 @@ export function IdeaFocusOverlay({
         <div className="themed-scrollbar flex flex-[45] flex-col gap-3 overflow-y-auto bg-[var(--surface-2)] p-6">
           <Card>
             <SectionTitle>AI Insight</SectionTitle>
-
             <p className="text-[13px] leading-7 text-[var(--text-2)]">
               {idea.enrichment?.summary ?? (
                 <span className="italic text-[var(--text-3)]">
@@ -158,60 +158,53 @@ export function IdeaFocusOverlay({
           </Card>
         </div>
 
-        {
-          showDeleteConfirm && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-              <div
-                className="w-full max-w-sm rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl"
-              >
-                <h3 className="text-lg font-semibold text-[var(--text-1)]">
-                  Delete Idea?
-                </h3>
+        {showDeleteConfirm && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
+              <h3 className="text-lg font-semibold text-[var(--text-1)]">
+                Delete Idea?
+              </h3>
 
-                <p className="mt-2 text-sm text-[var(--text-3)]">
-                  This action cannot be undone.
-                </p>
+              <p className="mt-2 text-sm text-[var(--text-3)]">
+                This action cannot be undone.
+              </p>
 
-                {error && (
-                  <div style={{ marginTop: 12 }}>
-                    <ErrorBanner error={error} onDismiss={clearError} />
-                  </div>
-                )}
-
-                <div className="mt-6 flex justify-end gap-2">
-                  <button
-                    onClick={() => setShowDeleteConfirm(false)}
-                    className=" rounded-[var(--radius-md)] border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]
-                    ">
-                    Cancel
-                  </button>
-
-                  <button
-                    onClick={async () => {
-                      clearError()
-                      try {
-                        await onDelete(idea.id)
-                        onClose()
-                      } catch (err) {
-                        handleError(err)
-                      }
-                    }}
-                    className=" rounded-[var(--radius-md)] bg-red-500 px-4 py-2 text-sm font-medium text-white hover:opacity-90
-                    ">
-                    Delete
-                  </button>
+              {error && (
+                <div style={{ marginTop: 12 }}>
+                  <ErrorBanner error={error} onDismiss={clearError} />
                 </div>
+              )}
+
+              <div className="mt-6 flex justify-end gap-2">
+                <button
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="rounded-[var(--radius-md)] border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={async () => {
+                    clearError()
+                    try {
+                      await onDelete(idea.id)
+                      onClose()
+                    } catch (err) {
+                      handleError(err)
+                    }
+                  }}
+                  className="rounded-[var(--radius-md)] bg-red-500 px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+                >
+                  Delete
+                </button>
               </div>
             </div>
-          )
-        }
+          </div>
+        )}
       </div>
     </div>
-
   )
 }
-
-
 
 function Card({
   children,
@@ -229,12 +222,7 @@ function Card({
   )
 }
 
-
-function SectionTitle({
-  children,
-}: {
-  children: ReactNode
-}) {
+function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-[var(--text-3)]">
       {children}
