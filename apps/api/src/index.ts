@@ -118,6 +118,10 @@ subscriber.subscribe('goals:due', (err) => {
   if (err) console.error('[PubSub] Subscribe error:', err)
   else console.log('[PubSub] Subscribed to goals:due')
 })
+subscriber.subscribe('enrichment:failed', (err) => {
+  if (err) console.error('[PubSub] Subscribe error:', err)
+  else console.log('[PubSub] Subscribed to enrichment:failed')
+})
 
 subscriber.on('message', (channel, message) => {
   if (channel === 'enrichment:complete') {
@@ -135,6 +139,12 @@ subscriber.on('message', (channel, message) => {
     const { clerkId, goals } = JSON.parse(message)
     console.log(`[PubSub] Received goals:due for user ${clerkId}`)
     io.to(`user:${clerkId}`).emit('goals:due', { goals })
+  }
+
+  if (channel === 'enrichment:failed') {
+    const { clerkId, ideaId } = JSON.parse(message)
+    console.log(`[PubSub] Received enrichment:failed for idea ${ideaId}`)
+    io.to(`user:${clerkId}`).emit('enrichment:failed', { ideaId })
   }
 })
 

@@ -110,8 +110,25 @@ worker.on('failed', (job, err) => {
   }
 })
 
-worker.on('error', err => {
-  console.log(`[Worker] Worker error:`, err)
+worker.on('failed', async (job, err) => {
+  console.log(`[Worker] Job ${job?.id} failed:`, err.message)
+  if (!job) return
+
+  const exhausted = job.attemptsMade >= (job.opts.attempts ?? 3)
+  if (!exhausted) return
+
+  try {
+    const { ideaId, userId, clerkId } = job.data
+    await prisma.idea.updateMany({
+      where: { id: ideaId, status: 'PENDING' },
+      data: { status: 'FAILED' },
+    })
+    await cache.invalidateIdeas(userId)
+    await cache.publishEnrichmentFailed(clerkId, ideaId)
+    console.log(`[Worker] Idea ${ideaId} marked FAILED after ${job.attemptsMade} attempts`)
+  } catch (e) {
+    console.log('[Worker] Could not mark idea as FAILED:', e)
+  }
 })
 
 console.log(`[Worker] Enrichment worker started, waiting for jobs...`)

@@ -93,7 +93,43 @@ const isDefaultQuery = !cursor && !domain && take === 10
     console.log(`[API] Queued enrichment job for idea ${idea.id}`)
     return reply.status(201).send({ ...idea, enrichment: null })
   })
+    fastify.post('/ideas/:id/retry', { preHandler: authenticate }, async (request, reply) => {
+    const { id } = request.params as { id: string }
 
+    const idea = await prisma.idea.findFirst({ where: { id, userId: request.userId } })
+    if (!idea) return reply.status(404).send({ error: 'Idea not found' })
+    if (idea.status !== 'FAILED') {
+      return reply.status(409).send({ error: 'Only failed ideas can be retried' })
+    }
+
+    // Retries use the same hourly AI limit
+    const { allowed } = await checkRateLimit(request.userId)
+    if (!allowed) {
+      return reply.status(429).send({
+        error: 'Rate limit exceeded',
+        message: 'Maximum 10 AI enrichments per hour',
+        retryAfter: RATE_LIMIT.windowSec,
+      })
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: request.userId },
+      select: { clerkId: true },
+    })
+    const updated = await prisma.idea.update({ where: { id }, data: { status: 'PENDING' } })
+
+    await enrichmentQueue.add('enrich', {
+      ideaId: idea.id,
+      userId: idea.userId,
+      clerkId: user!.clerkId,
+      title: idea.title,
+      rawDump: idea.rawDump,
+      domain: idea.domain,
+    })
+    await cache.invalidateIdeas(request.userId)
+
+    return reply.send({ ...updated, enrichment: null })
+  })
   fastify.get('/ideas/:id', { preHandler: authenticate }, async (request, reply) => {
     const { id } = request.params as { id: string }
     const idea = await prisma.idea.findFirst({
