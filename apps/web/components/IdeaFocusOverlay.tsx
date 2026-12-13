@@ -14,7 +14,9 @@ interface Props {
 
 const STATUSES = ['ACTIVE', 'PARKED', 'ARCHIVED',] as const
 type IdeaStatus = typeof STATUSES[number];
-const STATUS_STYLES: Record<IdeaStatus, string> = {
+const STATUS_STYLES: Record<string, string> = {
+  PENDING:
+    "bg-amber-500/10 text-amber-500 border border-amber-500/20",
   ACTIVE:
     "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
   PARKED:
@@ -107,8 +109,7 @@ export function IdeaFocusOverlay({
             <div className="flex items-center justify-between gap-2">
               {/* Status */}
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[idea.status]
-                  }`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[idea.status] ?? STATUS_STYLES.PENDING}`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 {idea.status}
