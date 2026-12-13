@@ -174,3 +174,51 @@ export const SAMPLE_FOCUS = {
     'It is your most developed active idea and fits 14 hours. Finishing the MVP makes the other two ideas easier to judge.',
   firstAction: 'Write the data model for one habit and one day, today.',
 }
+export const STEPS: {
+  n: string
+  title: string
+  href: string
+  open: string
+  domain: string
+  text: string
+}[] = [
+  {
+    n: '01',
+    title: 'Capture',
+    href: '/dashboard',
+    open: 'Open dashboard',
+    domain: 'DEV',
+    text: 'Dump a raw thought. It saves instantly. A summary, rough plan and next steps are added in the background.',
+  },
+  {
+    n: '02',
+    title: 'Connect',
+    href: '/graph',
+    open: 'Open Idea Graph',
+    domain: 'CREATIVE',
+    text: 'Ideas that mean similar things get linked, even when the words are different.',
+  },
+  {
+    n: '03',
+    title: 'Focus',
+    href: '/focus',
+    open: 'Open Weekly Focus',
+    domain: 'BUSINESS',
+    text: 'Share your hours and energy. Get one thing to focus on this week, and how to start.',
+  },
+  {
+    n: '04',
+    title: 'Remember',
+    href: '/goals',
+    open: 'Open Learning Goals',
+    domain: 'LEARNING',
+    text: 'Learning goals come back on a spaced-repetition schedule, so they stick.',
+  },
+]
+
+/**
+ * Real screenshots/GIFs of the running app. Put files in apps/web/public/
+ * (for example /screens/dashboard.png) and add them here. While this array
+ * is empty, the section is hidden.
+ */
+export const SCREENSHOTS: { src: string; alt: string; caption: string }[] = []
