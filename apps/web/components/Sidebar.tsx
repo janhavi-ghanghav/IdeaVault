@@ -31,84 +31,103 @@ export function Sidebar() {
   const path = usePathname()
 
   return (
-    <aside style={{
-      width: 220,
-      minHeight: '100vh',
-      // background: 'var(--surface)',
-      borderRight: '0.5px solid var(--border)',
-      display: 'flex',
-      flexDirection: 'column',
-      flexShrink: 0,
-      height: '100vh',
-      position: 'sticky',
-      top: 0,
-      background: 'var(--surface-card)',
-      backdropFilter: 'blur(16px)',
-      zIndex: 10,
-    }}>
-      {/* Logo */}
-      <div style={{ padding: '20px 18px 16px', borderBottom: '0.5px solid var(--border)' }}>
-        <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)', letterSpacing: '-0.3px' }}>
-          IdeaVault
-        </p>
-        <p style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2, letterSpacing: '0.1px' }}>
-          Personal Clarity OS
-        </p>
-      </div>
-
-      {/* Nav */}
-      <nav style={{ padding: '10px 10px 0', flex: 1 }}>
-        <p style={{
-          fontSize: 10, fontWeight: 500, color: 'var(--text-3)',
-          letterSpacing: '0.7px', textTransform: 'uppercase',
-          padding: '10px 8px 6px',
-        }}>
-          Workspace
-        </p>
-        {NAV.map(({ href, label, icon }) => {
-          const active = path === href
-          return (
-            <Link
-              key={href}
-              href={href}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '8px 10px',
-                borderRadius: 'var(--radius-md)',
-                marginBottom: 2,
-                fontSize: 13,
-                fontWeight: active ? 500 : 400,
-                color: active ? 'var(--accent-text)' : 'var(--text-2)',
-                background: active ? 'var(--accent-light)' : 'transparent',
-                textDecoration: 'none',
-                transition: 'background 0.12s, color 0.12s',
-              }}
-            >
-              <span style={{ opacity: active ? 1 : 0.65, color: 'inherit', display: 'flex' }}>
-                {icon}
-              </span>
-              {label}
-            </Link>
-          )
-        })}
-      </nav>
-
-      {/* Footer */}
-      <div style={{
-        padding: '14px 16px',
-        borderTop: '0.5px solid var(--border)',
+    <>
+      <aside className="app-sidebar" style={{
+        width: 220,
+        minHeight: '100vh',
+        borderRight: '0.5px solid var(--border)',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        flexDirection: 'column',
+        flexShrink: 0,
+        height: '100vh',
+        position: 'sticky',
+        top: 0,
+        background: 'var(--surface-card)',
+        backdropFilter: 'blur(16px)',
+        zIndex: 10,
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <UserButton />
-          <p style={{ fontSize: 13, color: 'var(--text-2)' }}>Account</p>
+        {/* Logo */}
+        <div style={{ padding: '20px 18px 16px', borderBottom: '0.5px solid var(--border)' }}>
+          <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)', letterSpacing: '-0.3px' }}>
+            IdeaVault
+          </p>
+          <p style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2, letterSpacing: '0.1px' }}>
+            Personal Clarity OS
+          </p>
         </div>
-        <ThemeToggle />
-      </div>
-    </aside>
+
+        {/* Nav */}
+        <nav style={{ padding: '10px 10px 0', flex: 1 }}>
+          <p style={{
+            fontSize: 10, fontWeight: 500, color: 'var(--text-3)',
+            letterSpacing: '0.7px', textTransform: 'uppercase',
+            padding: '10px 8px 6px',
+          }}>
+            Workspace
+          </p>
+          {NAV.map(({ href, label, icon }) => {
+            const active = path === href
+            return (
+              <Link
+                key={href}
+                href={href}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '8px 10px',
+                  borderRadius: 'var(--radius-md)',
+                  marginBottom: 2,
+                  fontSize: 13,
+                  fontWeight: active ? 500 : 400,
+                  color: active ? 'var(--accent-text)' : 'var(--text-2)',
+                  background: active ? 'var(--accent-light)' : 'transparent',
+                  textDecoration: 'none',
+                  transition: 'background 0.12s, color 0.12s',
+                }}
+              >
+                <span style={{ opacity: active ? 1 : 0.65, color: 'inherit', display: 'flex' }}>
+                  {icon}
+                </span>
+                {label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div style={{
+          padding: '14px 16px',
+          borderTop: '0.5px solid var(--border)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <UserButton />
+            <p style={{ fontSize: 13, color: 'var(--text-2)' }}>Account</p>
+          </div>
+          <ThemeToggle />
+        </div>
+      </aside>
+      <MobileNav />
+    </>
+  )
+}
+
+export function MobileNav() {
+  const path = usePathname()
+
+  return (
+    <nav className="mobile-nav" aria-label="Main">
+      {NAV.map(({ href, label, icon }) => (
+        <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
+          {icon}
+          {label.replace('Weekly ', '').replace('Learning ', '').replace('Idea ', '')}
+        </Link>
+      ))}
+      <ThemeToggle />
+      <UserButton />
+    </nav>
   )
 }

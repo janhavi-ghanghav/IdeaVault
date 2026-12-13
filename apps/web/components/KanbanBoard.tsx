@@ -57,8 +57,7 @@ export function KanbanBoard({
         </p>
       </div>
 
-      <div className="grid grid-cols-3 items-start gap-3">
-        {COLUMNS.map((col) => {
+<div className="grid grid-cols-1 items-start gap-3 md:grid-cols-3">        {COLUMNS.map((col) => {
           const colIdeas = ideas.filter((i) => i.status === col.status)
           const empty = EMPTY_COPY[col.status]
 
@@ -201,8 +200,7 @@ function KanbanCard({
 
 function KanbanSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-3">
-      {[2, 1, 0].map((count, i) => (
+<div className="grid grid-cols-1 gap-3 md:grid-cols-3">      {[2, 1, 0].map((count, i) => (
         <div
           key={i}
           className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] p-3"

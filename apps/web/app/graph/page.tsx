@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IdeaFocusOverlay } from '@/components/IdeaFocusOverlay'
 import { DOMAINS } from '@idea-vault/types'
+import { MobileNav } from '@/components/Sidebar'
 
 interface DomainVisual { accent: string; text: string; bg: string }
 
@@ -399,8 +400,7 @@ border:     '0.5px solid var(--border)',
 
   return (
     <div style={{
-      width: '100vw', height: '100vh',
-      background: 'var(--bg)',
+width: '100%', height: '100dvh',      background: 'var(--bg)',
       position: 'relative', overflow: 'hidden',
     }}>
 
@@ -452,7 +452,7 @@ border:     '0.5px solid var(--border)',
       </div>
 
       {/* ── Stats panel (top-right) ── */}
-      <div style={{ ...panel, top: 16, right: 16, padding: '12px 16px', minWidth: 150 }}>
+      <div className="graph-desktop-only" style={{ ...panel, top: 16, right: 16, padding: '12px 16px', minWidth: 150 }}>
         {[
           { label: 'Ideas',       value: nodeCount       },
           { label: 'Connections', value: edgeCount       },
@@ -483,7 +483,7 @@ border:     '0.5px solid var(--border)',
 
       {/* ── Domain legend (bottom-left) ── */}
       {activeDomains.length > 0 && (
-        <div style={{ ...panel, bottom: 16, left: 16, padding: '12px 14px' }}>
+        <div className="graph-desktop-only" style={{ ...panel, bottom: 16, left: 16, padding: '12px 14px' }}>
           <p style={{
             fontSize: 10, fontWeight: 500, color: 'var(--text-3)',
             letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: 8,
@@ -511,7 +511,7 @@ border:     '0.5px solid var(--border)',
       )}
 
       {/* ── Hint (bottom-right) ── */}
-      <div style={{ ...panel, bottom: 16, right: 16, padding: '10px 14px' }}>
+      <div className="graph-desktop-only" style={{ ...panel, bottom: 16, right: 16, padding: '10px 14px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           {[
             { key: 'Click node',  val: 'Open idea'       },
@@ -527,7 +527,7 @@ border:     '0.5px solid var(--border)',
           ))}
         </div>
       </div>
-
+          <MobileNav />
       {/* ── Loading ── */}
       {loading && (
         <div style={{
