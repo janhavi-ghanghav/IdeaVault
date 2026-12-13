@@ -35,13 +35,11 @@ resource = Resource.create({
 
 provider = TracerProvider(resource=resource)
 
-exporter = OTLPSpanExporter(
-    endpoint="http://localhost:4318/v1/traces"
-)
-
-provider.add_span_processor(
-    BatchSpanProcessor(exporter)
-)
+otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+if otlp_endpoint:
+    provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=otlp_endpoint))
+    )
 
 trace.set_tracer_provider(provider)
 
