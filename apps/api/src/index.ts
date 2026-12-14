@@ -29,8 +29,11 @@ const server = Fastify({
     : true
 })
 
-const WEB_ORIGINS = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',')
+const WEB_ORIGINS = (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
+  .split(',')
+  .map(origin => origin.trim().replace(/\/$/, ''))
 
+console.log('[CORS] allowed origins:', JSON.stringify(WEB_ORIGINS))
 export const io = new Server(server.server, {
   cors: { origin: WEB_ORIGINS, methods: ['GET', 'POST'] }
 })
