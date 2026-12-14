@@ -1,156 +1,207 @@
+# IdeaVault
+
+**Your messy ideas, turned into plans.** Paste a half-formed thought and IdeaVault saves it instantly, then adds a summary, a rough plan and next steps in the background. It links related ideas by meaning, picks one thing for you to focus on each week, and brings learning goals back on a spaced-repetition schedule.
+
+[![Live demo](https://img.shields.io/badge/live%20demo-ideavault--gilt.vercel.app-059669?style=flat)](https://ideavault-gilt.vercel.app/)
 ![Node](https://img.shields.io/badge/Node.js-20-339933?style=flat&logo=node.js&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.10-3776AB?style=flat&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white)
 ![Postgres](https://img.shields.io/badge/Postgres-16-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)
 
-# IdeaVault
+**Live demo: https://ideavault-gilt.vercel.app/**
 
-A personal clarity OS for capturing, enriching, and connecting ideas across every domain of your life.
-
-Ideas are saved instantly. AI enrichment runs asynchronously in the background. Semantic similarity surfaces connections you would have missed. A spaced repetition system resurfaces learning goals when your mind has space for them.
+> The demo runs entirely on free tiers. If nobody has used it for a while, the first request can take up to a minute while services wake up. AI use is capped: 10 enrichments per user per hour, and 100 per day across all visitors.
 
 ---
-## Demo
-
-![Dashboard](docs/demo.gif)
-
-<!-- Record with: open app, create idea, watch enrichment appear live, open graph -->
-<!-- Tool: any screen recorder, convert to GIF with ezgif.com, keep under 5MB -->
 
 ## What it does
 
-You paste a raw, unstructured idea dump. The system saves it immediately (~80ms), then a background worker sends it to a Groq-powered AI service that produces a structured enrichment: category, summary, viability note, phases, next steps, and domain-specific metadata. The enriched idea appears in your dashboard in real time via WebSocket — no refresh required.
+| Feature | What you get |
+|---|---|
+| **Ideas** | Dump a raw thought. It saves immediately. A background job adds a category, summary, viability note, phases (MVP / V1 / V2), estimated hours, next steps and domain-specific insights. The result appears on your screen live, with no refresh. |
+| **Idea Graph** | Every idea is embedded as a vector. Ideas with similar meaning are linked in an interactive force-directed graph. The idea panel also lists similar ideas. |
+| **Weekly Focus** | Enter your available hours, energy level and an optional domain. Get one thing to focus on this week and the first action to take, based on your active ideas and learning goals. |
+| **Learning Goals** | Spaced repetition with the SM-2 algorithm. Rate your recall from 0 to 5 and the next review date adjusts. A daily job surfaces due goals when you have been capturing few ideas. |
 
-Each idea is also embedded as a 384-dimensional vector using a local embedding model. This powers semantic similarity search: "you had a similar idea 3 months ago" surfaces automatically when two ideas cross a 0.88 cosine similarity threshold.
+Failed enrichments show a clear "failed" state with a retry button. Nothing stays stuck on "Enriching...".
 
-A weekly focus module applies The One Thing principle: given your active ideas, learning goals, available hours, and energy level, the system recommends exactly one thing to focus on this week.
+## How an idea flows through the system
 
-Learning goals use the SM-2 spaced repetition algorithm. A daily background job checks cognitive load (proxied by recent idea activity) and surfaces due goals only when the user has mental space — not as noise.
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant A as Fastify API
+    participant R as Redis
+    participant W as Worker
+    participant P as Python AI service
+    participant D as Postgres + pgvector
 
----
+    U->>A: POST /ideas (Clerk JWT)
+    A->>D: save idea (PENDING)
+    A->>R: enqueue enrichment job
+    A-->>U: 201 (before any AI work)
+    W->>R: take job
+    W->>P: enrich + embed (internal key)
+    P-->>W: structured enrichment + 384-dim vector
+    W->>D: one transaction: enrichment + embedding + status
+    W->>R: publish "enrichment complete"
+    R-->>A: pub/sub message
+    A-->>U: Socket.io event to the user's room
+```
 
 ## Architecture
 
-Three services, one monorepo, one Docker network.
+```mermaid
+flowchart LR
+    B["Browser<br/>Next.js 16 + React 19"] -->|"REST + Clerk JWT"| API["Fastify API<br/>Socket.io + BullMQ worker"]
+    B <-->|"WebSocket (token verified)"| API
+    API --> PG[("Postgres 16<br/>pgvector")]
+    API --> RD[("Redis 7<br/>queue, cache, pub/sub, rate limits")]
+    API -->|"enrich / embed / focus"| AI["FastAPI AI service<br/>Groq + fastembed"]
+    API -.->|traces| J["Jaeger"]
+    AI -.->|traces| J
+```
 
-**Next.js 16** (frontend) — App Router, client components for interactive state, Clerk for auth session management.
+- **Next.js** (web): App Router, Clerk for sign-in, d3 for the graph, Socket.io client for live updates.
+- **Fastify API**: REST endpoints, Clerk JWT check on every protected route, Zod validation on input, Redis cache on the ideas list, BullMQ job queue, and a Socket.io server on the same port.
+- **Worker**: takes enrichment jobs, calls the AI service, saves results in one database transaction, then notifies the user. It runs inside the API process in production (`RUN_WORKER=true`) and as a separate process locally.
+- **Python AI service**: calls Groq (`openai/gpt-oss-120b`) for enrichment and weekly focus, and runs `BAAI/bge-small-en-v1.5` locally with fastembed for 384-dimension embeddings. Only the API can call it (shared secret header).
+- **Postgres + pgvector**: users, ideas, enrichments, goals, weekly check-ins, and the embedding column used for cosine similarity.
+- **Redis**: job queue, ideas-list cache (5-minute TTL), pub/sub between worker and Socket.io, rate-limit counters.
+- **Jaeger + OpenTelemetry**: one trace follows a request from the Node worker into the Python service.
 
-**Fastify 5** (API, port 3001) — REST endpoints, Clerk JWT verification on every protected route, Redis cache-aside on the ideas list, BullMQ job enqueueing on idea create, Socket.io server (port 3002) for real-time enrichment push.
+## Engineering decisions
 
-**Python FastAPI** (AI worker, port 8000) — Groq Llama 3.3 70B for enrichment, fastembed with BAAI/bge-small-en-v1.5 for local 384-dim embeddings, domain-specific system prompts, prompt injection sanitization.
+The full reasoning is in [DECISION_LOG.md](./DECISION_LOG.md): 9 decisions, each with the trade-offs and what changes at 10x scale. The short version:
 
-**Node worker** (separate process) — picks BullMQ jobs from Redis, calls Python AI service, saves enrichment and embedding to Postgres, invalidates Redis cache, publishes enrichment complete event to Redis pub/sub.
+- **Queue instead of inline AI calls.** The first version called the AI inside the request. It was slow and held database connections. Now the API returns right after saving and a worker does the AI step, with 3 attempts and exponential backoff.
+- **Separate `Enrichment` table.** User-written data and AI-generated data stay apart, so enrichment can be regenerated without touching the idea.
+- **pgvector instead of a separate vector database.** One less service and fast enough at this scale. Search is an exact scan today (no HNSW index yet).
+- **Local embeddings.** fastembed removes a paid dependency. The trade-off is lower quality than hosted models and CPU-only speed.
+- **SM-2 as a pure function.** No side effects, so it is unit-tested without mocks.
+- **Per-route auth instead of a global hook.** Fastify's plugin scoping silently skipped a global hook during development, so every protected route declares its own `preHandler`.
+- **Redis pub/sub between worker and sockets.** The worker and API are separate processes, so they cannot share memory.
+- **OpenTelemetry across two languages.** The W3C `traceparent` header carries one trace from Node into Python.
 
-**Postgres 16 + pgvector** — ideas, enrichments, learning goals, weekly checkins. Vector column on ideas table for cosine similarity queries via the `<=>` operator.
+### Reliability and safety
 
-**Redis 7** — BullMQ job storage, cache-aside for ideas list (5-min TTL), pub/sub bridge between Node worker and Socket.io server.
+- **Atomic saves.** The worker writes the enrichment, the embedding and the status change in a single transaction. It never overwrites a status the user chose while waiting.
+- **Failure handling.** After 3 failed attempts an idea moves to `FAILED` (pushed live to the browser) and can be retried from the UI.
+- **Lost-job recovery.** Ideas stuck in `PENDING` are re-queued on a schedule, because free Redis can restart and drop jobs.
+- **Auth.** Clerk JWT on every protected route. Socket connections are authenticated with the same token, and users join only their own room. Accounts are created on first request, so sign-up does not depend on webhook timing.
+- **Input validation.** Zod schemas on all idea, search and check-in input, with a global error handler (bad input returns 400, not 500).
+- **Limits.** 10 enrichments per user per hour (Redis `INCR` + `EXPIRE`, a fixed window) plus a global daily cap to protect the shared free AI quota.
+- **Service-to-service.** The Python service rejects requests without the internal key. The Bull Board admin UI uses basic auth in production.
+- **Prompt hygiene.** User text is trimmed and has common injection phrases removed before it reaches the model. This is best-effort, not a guarantee.
 
-**Jaeger** — OpenTelemetry distributed tracing. Trace context propagates from Node worker to Python AI service via W3C `traceparent` header. Both services appear as one connected trace.
-
----
-
-## Key technical decisions
-
-**Separate Enrichment table from Idea table.** Idea is user data. Enrichment is computed data. Separating them means dashboard list queries don't join enrichment unnecessarily, and enrichment can be regenerated without touching the core idea row.
-
-**BullMQ over synchronous AI calls.** The first version called Groq synchronously — request time went from 20ms to 2200ms. Under concurrent load this exhausts the connection pool. BullMQ decouples creation from enrichment: idea saves in ~80ms, worker picks up the job independently.
-
-**Redis pub/sub as bridge between worker and Socket.io.** Worker and API are separate processes — they cannot share memory. The worker publishes to a Redis channel; the API server subscribes and emits to the correct Socket.io room. This keeps them decoupled without adding another queue.
-
-**pgvector over a dedicated vector database.** At current scale (thousands of ideas), Postgres with pgvector handles similarity queries in under 20ms. Simpler operationally — one less service, one less connection, migrations in the same schema. Migration path to Pinecone or Weaviate is straightforward when vector count approaches 500k-1M.
-
-**fastembed for local embeddings.** OpenAI's embedding API costs money and adds an external dependency. fastembed runs BAAI/bge-small-en-v1.5 locally on CPU — zero cost, 384-dim vectors, ~50MB model, loads once at startup.
-
-**SM-2 as a pure function.** The spaced repetition algorithm is implemented as `SM2Input -> SM2Output` with no side effects. Algorithm state lives in Postgres. The function is trivially unit testable without mocking anything.
-
-**Token bucket rate limiting in Redis.** `INCR` + `EXPIRE` on first request. Fixed window rate limiting has a boundary edge case: a user can make 10 requests at 11:59pm and 10 at 12:00am — 20 in two minutes. Token bucket smooths this. State lives in Redis so it works across multiple API instances.
-
-**Per-route preHandler for auth instead of a global hook.** Fastify uses plugin encapsulation — hooks registered in one plugin scope don't apply to routes in sibling scopes. A global hook silently failed during development. Per-route preHandler is explicit and predictable.
-
-**OpenTelemetry distributed tracing.** When something breaks across Node -> Redis -> Python -> Groq, logs across two services are hard to correlate. W3C `traceparent` header carries traceId + spanId from Node worker to Python service. Both export spans to Jaeger. One request, one timeline.
-
----
-
-## Stack
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 16, React 19, Tailwind CSS, Clerk |
-| API | Fastify 5, TypeScript, Zod, Socket.io 4 |
-| Queue | BullMQ 5, Redis 7 |
-| AI service | Python 3.10, FastAPI, Groq (Llama 3.3 70B) |
-| Embeddings | fastembed 0.8, BAAI/bge-small-en-v1.5 (local, 384-dim) |
-| Database | PostgreSQL 16, pgvector, Prisma 7 |
-| Tracing | OpenTelemetry, Jaeger |
-| Auth | Clerk (JWT verification in Fastify middleware) |
-| Graph | React Flow 11 |
+| Frontend | Next.js 16, React 19, Tailwind CSS 4, d3, Clerk, socket.io-client |
+| API | Fastify 5, TypeScript, Zod, Socket.io 4, BullMQ 5, Prisma 7 |
+| AI service | Python 3.11, FastAPI, Groq (`openai/gpt-oss-120b`), fastembed (`BAAI/bge-small-en-v1.5`, 384-dim) |
+| Data | PostgreSQL 16 + pgvector, Redis 7 |
+| Observability | OpenTelemetry, Jaeger |
+| Tests | Vitest (SM-2 algorithm, request validation) |
+| Hosting | Vercel (web), Render (API + Redis), Neon (Postgres), Koyeb (AI service), all on free tiers |
 
----
+## Run it locally
 
-## Links
-
-- Live demo: Coming soon
-<!-- - Live demo: [ideavault.app](https://ideavault.app) add when deployed -->
-- Decision log: [DECISION_LOG.md](./DECISION_LOG.md)
-- Architecture diagram: [docs/architecture.svg](./docs/architecture.svg)
-- IdeaVault Architecture: [How It Works](https://drive.google.com/file/d/12ll_RisEnZhDj9ryPUFW8hzOBATpBPkV/view?usp=sharing)
-
-## Running locally
-
-Prerequisites: Docker, Node.js 20, Python 3.10, pnpm.
+**You need:** Docker, Node.js 20, pnpm, Python 3.11, a [Clerk](https://clerk.com) account (free dev keys) and a [Groq](https://console.groq.com) API key (free).
 
 ```bash
-# Start Postgres, Redis, Jaeger
+# 1. Postgres (with pgvector), Redis, Jaeger
 docker compose up -d
 
-# Install dependencies
+# 2. Install JS dependencies
 pnpm install
 
-# Run database migrations
-cd apps/api && npx prisma migrate dev
-
-# Start all services (separate terminals)
-pnpm --filter api dev          # Fastify API on :3001
-pnpm --filter api worker       # Node enrichment worker
-pnpm --filter api review-worker # Goal review cron worker
-pnpm --filter web dev          # Next.js on :3000
-
-# Python AI worker
-cd services/ai-worker
-source .venv/bin/activate
-uvicorn main:app --reload --port 8000
-```
-
-Environment variables required: `DATABASE_URL`, `REDIS_URL`, `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `GROQ_API_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `AI_WORKER_URL`.
-
-Copy `.env.example` to `.env` in each app directory and fill in your values.
-
-```bash
+# 3. Create env files, then fill in your keys (see the table below)
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 cp services/ai-worker/.env.example services/ai-worker/.env
+
+# 4. Database migrations
+cd apps/api && npx prisma migrate dev && cd ../..
+
+# 5. AI service (new terminal)
+cd services/ai-worker
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+
+# 6. API and worker (two more terminals)
+pnpm --filter api dev            # http://localhost:3001 (REST + Socket.io)
+pnpm --filter api worker         # enrichment worker
+
+# 7. Web (another terminal)
+pnpm --filter web dev            # http://localhost:3000
 ```
----
+
+Tests: `pnpm --filter api test`
+
+Jaeger UI is at http://localhost:16686. The queue dashboard is at http://localhost:3001/admin/queues (open in development, password-protected in production).
+
+> **Clerk webhook (optional locally):** users are created on their first API request, so you don't need a webhook tunnel to develop. The webhook (`/api/webhooks/clerk`) is used to delete users when their Clerk account is deleted.
+
+### Environment variables
+
+| Where | Variable | Purpose |
+|---|---|---|
+| API | `DATABASE_URL` | Postgres connection string |
+| API | `REDIS_URL` | Redis connection string |
+| API | `CLERK_SECRET_KEY` | Verify Clerk tokens |
+| API | `CLERK_WEBHOOK_SECRET` | Verify Clerk webhooks |
+| API | `AI_WORKER_URL` | URL of the Python service |
+| API | `AI_INTERNAL_KEY` | Shared secret sent to the Python service |
+| API | `WEB_ORIGIN` | Allowed web origin(s) for CORS and sockets, comma-separated |
+| API | `PORT` | HTTP port (default 3001) |
+| API | `RUN_WORKER` | `true` to run the enrichment worker inside the API process |
+| API | `WORKER_CONCURRENCY` | Parallel enrichment jobs (default 1) |
+| API | `AI_DAILY_CAP` | Max enrichments per day across all users (default 100) |
+| API | `ADMIN_PASSWORD` | Basic-auth password for `/admin/queues` in production |
+| API | `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional. Enables tracing in production |
+| AI | `GROQ_API_KEY` | Groq API key |
+| AI | `INTERNAL_API_KEY` | Must match the API's `AI_INTERNAL_KEY` |
+| AI | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Optional. Where to send traces |
+| Web | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk keys |
+| Web | `NEXT_PUBLIC_API_BASE_URL` | API URL (REST and sockets) |
+| Web | `NEXT_PUBLIC_DEMO_VIDEO_URL` | Optional. Link for the landing page video button |
 
 ## Project structure
 
 ```
 idea-vault/
   apps/
-    api/          Fastify API + Node worker
-    web/          Next.js frontend
+    api/            Fastify API, BullMQ worker, Prisma schema + migrations
+    web/            Next.js app (landing page, dashboard, graph, focus, goals)
   services/
-    ai-worker/    Python FastAPI AI service
+    ai-worker/      Python FastAPI service (enrichment, embeddings, weekly focus)
   packages/
-    types/        Shared TypeScript types
+    types/          Shared TypeScript types
+  DECISION_LOG.md   Architecture decisions and trade-offs
+  docker-compose.yml  Local Postgres + pgvector, Redis, Jaeger
 ```
 
+## Known limitations
+
+- **Free hosting.** Services sleep when idle, so the first request can be slow. The free Redis can lose queued jobs on restart (recovered automatically, within about 30 minutes).
+- **Shared AI budget.** The free Groq quota is shared by every visitor, hence the daily cap.
+- **Similarity threshold (0.65) is not tuned.** It was picked by eye. The graph may link too much or too little on different data.
+- **"Cognitive load" is a simple proxy.** Goal reminders are only surfaced if you captured fewer than 5 ideas in the last 7 days.
+- **Dev authentication.** The demo uses Clerk development keys, so a "Development mode" badge appears on sign-in.
+- **The app is desktop-first.** The landing page is responsive, the dashboard is not yet.
+
+## Roadmap
+
+- Semantic search bar in the UI (the `/api/ideas/search` endpoint already exists)
+- HNSW index on the embedding column
+- Load test with real numbers
+- Mobile layout for the app
+- CI (type-check, tests, build)
+
 ---
 
-## Decision log
-
-27 documented architectural decisions covering schema design, queue patterns, caching strategy, embedding model choice, rate limiting algorithm, distributed tracing, and more. Each entry follows the format: what was built, alternatives considered, why this choice, what changes at 10x scale.
-
----
-
-Built by Janhavi — [GitHub](https://github.com/quynx-dot) · [LinkedIn](https://linkedin.com/in/janhavi-ghanghav)
+Built by Janhavi. [GitHub](https://github.com/quynx-dot) · [LinkedIn](https://linkedin.com/in/janhavi-ghanghav)
