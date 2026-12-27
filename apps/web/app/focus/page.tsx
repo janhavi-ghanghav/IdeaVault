@@ -384,7 +384,7 @@ function FocusResult({ rec }: { rec: { focus: string; rationale: string; firstAc
         textAlign: 'center',
       }}>
         <p style={{ fontSize: 12, color: 'var(--text-3)' }}>
-          Check-in complete for this week — come back next Monday for a new focus.
+          Check-in complete for this week — come back on Sunday for a new focus.
         </p>
       </div>
     </div>
