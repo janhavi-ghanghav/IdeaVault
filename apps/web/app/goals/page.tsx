@@ -346,7 +346,7 @@ function GoalCard({
 
           {/* Delete */}
           <button
-            onClick={() => onDelete(goal.id)}
+            onClick={() => { if (window.confirm('Delete this goal? This cannot be undone.')) onDelete(goal.id) }}
             style={{
               background: 'none', border: 'none', cursor: 'pointer',
               color: 'var(--text-3)', padding: 2, marginLeft: 10,

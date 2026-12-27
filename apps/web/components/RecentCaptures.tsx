@@ -234,7 +234,7 @@ function RecentCard({
               </button>
             )}
             <button
-              onClick={e => { e.stopPropagation(); onDelete(idea.id) }}
+              onClick={e => { e.stopPropagation(); if (window.confirm('Delete this idea? This cannot be undone.')) onDelete(idea.id) }}
               style={{
                 fontSize: 9, color: 'var(--text-2)',
                 background: 'none', border: 'none',

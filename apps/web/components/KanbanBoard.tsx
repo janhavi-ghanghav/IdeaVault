@@ -187,7 +187,7 @@ function KanbanCard({
         <button
           onClick={(e) => {
             e.stopPropagation()
-            onDelete(idea.id)
+            if (window.confirm('Delete this idea? This cannot be undone.')) onDelete(idea.id)
           }}
           className="text-[10px] text-[var(--text-3)] transition-colors hover:text-red-500"
         >
