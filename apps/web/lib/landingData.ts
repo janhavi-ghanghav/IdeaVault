@@ -97,7 +97,7 @@ export const SOLUTIONS = [
 export const FAQS = [
   {
     q: 'Is IdeaVault live to try?',
-    a: 'Not hosted yet. It runs locally with Docker Compose, and the code is on GitHub. The video walkthrough shows it running end to end.',
+    a: 'Yes. Sign up to try it. The code is on GitHub, and the video walkthrough shows it running end to end.',
   },
   {
     q: 'Why does enrichment appear a moment after I save?',

@@ -1,4 +1,4 @@
-![Node](https://img.shields.io/badge/Node.js-20-339933?style=flat&logo=node.js&logoColor=white)
+![Node](https://img.shields.io/badge/Node.js-22-339933?style=flat&logo=node.js&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?style=flat&logo=python&logoColor=white)
 ![Postgres](https://img.shields.io/badge/Postgres-16-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)
@@ -10,18 +10,11 @@ A personal clarity OS for capturing, enriching, and connecting ideas across ever
 Ideas are saved instantly. AI enrichment runs asynchronously in the background. Semantic similarity surfaces connections you would have missed. A spaced repetition system resurfaces learning goals when your mind has space for them.
 
 ---
-## Demo
-
-![Dashboard](docs/demo.gif)
-
-<!-- Record with: open app, create idea, watch enrichment appear live, open graph -->
-<!-- Tool: any screen recorder, convert to GIF with ezgif.com, keep under 5MB -->
-
 ## What it does
 
 You paste a raw, unstructured idea dump. The system saves it immediately (~80ms), then a background worker sends it to a Groq-powered AI service that produces a structured enrichment: category, summary, viability note, phases, next steps, and domain-specific metadata. The enriched idea appears in your dashboard in real time via WebSocket — no refresh required.
 
-Each idea is also embedded as a 384-dimensional vector using a local embedding model. This powers semantic similarity search: "you had a similar idea 3 months ago" surfaces automatically when two ideas cross a 0.88 cosine similarity threshold.
+Each idea is also embedded as a 384-dimensional vector using a local embedding model. Ideas with cosine similarity above 0.65 appear as similar ideas and are linked in the graph.
 
 A weekly focus module applies The One Thing principle: given your active ideas, learning goals, available hours, and energy level, the system recommends exactly one thing to focus on this week.
 
@@ -31,27 +24,27 @@ Learning goals use the SM-2 spaced repetition algorithm. A daily background job 
 
 ## Architecture
 
-Three services, one monorepo, one Docker network.
+Three services in one monorepo. Docker Compose runs Postgres, Redis and Jaeger; the services run directly.
 
 **Next.js 16** (frontend) — App Router, client components for interactive state, Clerk for auth session management.
 
-**Fastify 5** (API, port 3001) — REST endpoints, Clerk JWT verification on every protected route, Redis cache-aside on the ideas list, BullMQ job enqueueing on idea create, Socket.io server (port 3002) for real-time enrichment push.
+**Fastify 5** (API, port 3001) — REST endpoints, Clerk JWT verification on every protected route, Redis cache-aside on the ideas list, BullMQ job enqueueing on idea create, Socket.io server (same port) for real-time enrichment push.
 
-**Python FastAPI** (AI worker, port 8000) — Groq Llama 3.3 70B for enrichment, fastembed with BAAI/bge-small-en-v1.5 for local 384-dim embeddings, domain-specific system prompts, prompt injection sanitization.
+**Python FastAPI** (AI worker, port 8000) — Groq openai/gpt-oss-120b for enrichment, fastembed with BAAI/bge-small-en-v1.5 for local 384-dim embeddings, domain-specific system prompts, prompt injection sanitization.
 
-**Node worker** (separate process) — picks BullMQ jobs from Redis, calls Python AI service, saves enrichment and embedding to Postgres, invalidates Redis cache, publishes enrichment complete event to Redis pub/sub.
+**Node worker** (separate process, or inside the API when `RUN_WORKERS=true`): picks BullMQ jobs from Redis, calls the Python AI service, saves enrichment and embedding to Postgres, invalidates the Redis cache and publishes a completion event to Redis pub/sub.
 
 **Postgres 16 + pgvector** — ideas, enrichments, learning goals, weekly checkins. Vector column on ideas table for cosine similarity queries via the `<=>` operator.
 
 **Redis 7** — BullMQ job storage, cache-aside for ideas list (5-min TTL), pub/sub bridge between Node worker and Socket.io server.
 
-**Jaeger** — OpenTelemetry distributed tracing. Trace context propagates from Node worker to Python AI service via W3C `traceparent` header. Both services appear as one connected trace.
+**Jaeger**: OpenTelemetry tracing. The worker passes a W3C `traceparent` header to the Python AI service.
 
 ---
 
 ## Key technical decisions
 
-**Separate Enrichment table from Idea table.** Idea is user data. Enrichment is computed data. Separating them means dashboard list queries don't join enrichment unnecessarily, and enrichment can be regenerated without touching the core idea row.
+**Separate Enrichment table from Idea table.** Idea is user data. Enrichment is computed data and can be regenerated without touching the idea row.
 
 **BullMQ over synchronous AI calls.** The first version called Groq synchronously — request time went from 20ms to 2200ms. Under concurrent load this exhausts the connection pool. BullMQ decouples creation from enrichment: idea saves in ~80ms, worker picks up the job independently.
 
@@ -63,7 +56,7 @@ Three services, one monorepo, one Docker network.
 
 **SM-2 as a pure function.** The spaced repetition algorithm is implemented as `SM2Input -> SM2Output` with no side effects. Algorithm state lives in Postgres. The function is trivially unit testable without mocking anything.
 
-**Token bucket rate limiting in Redis.** `INCR` + `EXPIRE` on first request. Fixed window rate limiting has a boundary edge case: a user can make 10 requests at 11:59pm and 10 at 12:00am — 20 in two minutes. Token bucket smooths this. State lives in Redis so it works across multiple API instances.
+**Fixed window rate limiting in Redis.** `INCR`, plus `EXPIRE` on the first request, allows 10 enrichments per user per window. It is simple and shared across API instances, but allows a burst around a window reset.
 
 **Per-route preHandler for auth instead of a global hook.** Fastify uses plugin encapsulation — hooks registered in one plugin scope don't apply to routes in sibling scopes. A global hook silently failed during development. Per-route preHandler is explicit and predictable.
 
@@ -78,7 +71,7 @@ Three services, one monorepo, one Docker network.
 | Frontend | Next.js 16, React 19, Tailwind CSS, Clerk |
 | API | Fastify 5, TypeScript, Zod, Socket.io 4 |
 | Queue | BullMQ 5, Redis 7 |
-| AI service | Python 3.10, FastAPI, Groq (Llama 3.3 70B) |
+| AI service | Python 3.10, FastAPI, Groq (openai/gpt-oss-120b) |
 | Embeddings | fastembed 0.8, BAAI/bge-small-en-v1.5 (local, 384-dim) |
 | Database | PostgreSQL 16, pgvector, Prisma 7 |
 | Tracing | OpenTelemetry, Jaeger |
@@ -89,15 +82,14 @@ Three services, one monorepo, one Docker network.
 
 ## Links
 
-- Live demo: Coming soon
-<!-- - Live demo: [ideavault.app](https://ideavault.app) add when deployed -->
+- Live app: https://ideavault-gilt.vercel.app
 - Decision log: [DECISION_LOG.md](./DECISION_LOG.md)
 - Architecture diagram: [docs/architecture.svg](./docs/architecture.svg)
 - IdeaVault Architecture: [How It Works](https://drive.google.com/file/d/12ll_RisEnZhDj9ryPUFW8hzOBATpBPkV/view?usp=sharing)
 
 ## Running locally
 
-Prerequisites: Docker, Node.js 20, Python 3.10, pnpm.
+Prerequisites: Docker, Node.js 22, Python 3.10, pnpm.
 
 ```bash
 # Start Postgres, Redis, Jaeger
@@ -149,7 +141,7 @@ idea-vault/
 
 ## Decision log
 
-27 documented architectural decisions covering schema design, queue patterns, caching strategy, embedding model choice, rate limiting algorithm, distributed tracing, and more. Each entry follows the format: what was built, alternatives considered, why this choice, what changes at 10x scale.
+9 documented architectural decisions covering schema design, queue patterns, caching strategy, embedding model choice, rate limiting algorithm, distributed tracing, and more. Each entry follows the format: what was built, alternatives considered, why this choice, what changes at 10x scale.
 
 ---
 
