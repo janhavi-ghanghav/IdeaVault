@@ -78,7 +78,7 @@ server.register(goalsRoutes, { prefix: '/api' })
 const bullBoardAdapter = setupBullBoard()
 server.register(async scoped => {
   scoped.addHook('onRequest', async (req, reply) => {
-    if (isDev) return // open on localhost only
+    if (process.env.NODE_ENV === 'development') return // open only when explicitly in development
     const expected =
       'Basic ' + Buffer.from(`admin:${process.env.ADMIN_PASSWORD ?? ''}`).toString('base64')
     if (!process.env.ADMIN_PASSWORD || req.headers.authorization !== expected) {
