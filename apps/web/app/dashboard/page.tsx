@@ -1,14 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { UserButton } from '@clerk/nextjs'
 import { useApi } from '@/hooks/useApi'
 import { KanbanBoard } from '@/components/KanbanBoard'
 import { CreateIdeaForm } from '@/components/CreateIdeaForm'
 import { Sidebar } from '@/components/Sidebar'
 import { Idea, Domain, DOMAINS } from '@idea-vault/types'
 import { useSocket } from '@/hooks/useSocket'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import Link from 'next/link'
 import { ErrorBanner } from '@/components/ErrorBanner'
 import { RecentCaptures } from '@/components/RecentCaptures'
@@ -211,10 +209,6 @@ export default function DashboardPage() {
                 : `${ideas.length}${hasMore ? '+' : ''} idea${ideas.length !== 1 ? 's' : ''} · dump raw, AI enriches`}
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ThemeToggle />
-            <UserButton />
-          </div>
         </div>
 
         {/* Due goals banner */}
@@ -378,7 +372,7 @@ export default function DashboardPage() {
                 />
               </svg>
             </div>
-            <div>
+            <div style={{ textAlign: 'left' }}>
               <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-2)' }}>
                 Capture an idea
               </p>
