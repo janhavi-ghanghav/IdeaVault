@@ -3,12 +3,17 @@
 import { Idea } from '@idea-vault/types'
 
 const COLUMNS = [
+  { status: 'INBOX', label: 'Inbox', dot: '#D97706' },
   { status: 'ACTIVE', label: 'Active', dot: '#059669' },
   { status: 'PARKED', label: 'Parked', dot: '#4f70f6' },
   { status: 'ARCHIVED', label: 'Archived', dot: '#9CA3AF' },
 ] as const
 
 const EMPTY_COPY: Record<string, { title: string; sub: string }> = {
+  INBOX: {
+    title: 'Inbox is clear',
+    sub: 'New ideas land here',
+  },
   ACTIVE: {
     title: 'Nothing active yet',
     sub: 'Open an idea and set it to Active',
@@ -57,8 +62,12 @@ export function KanbanBoard({
         </p>
       </div>
 
-<div className="grid grid-cols-1 items-start gap-3 md:grid-cols-3">        {COLUMNS.map((col) => {
-          const colIdeas = ideas.filter((i) => i.status === col.status)
+<div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">        {COLUMNS.map((col) => {
+          const colIdeas = ideas.filter((i) =>
+            col.status === 'INBOX'
+              ? !['ACTIVE', 'PARKED', 'ARCHIVED'].includes(i.status)
+              : i.status === col.status
+          )
           const empty = EMPTY_COPY[col.status]
 
           return (
@@ -200,7 +209,7 @@ function KanbanCard({
 
 function KanbanSkeleton() {
   return (
-<div className="grid grid-cols-1 gap-3 md:grid-cols-3">      {[2, 1, 0].map((count, i) => (
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">      {[2, 1, 0].map((count, i) => (
         <div
           key={i}
           className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] p-3"
