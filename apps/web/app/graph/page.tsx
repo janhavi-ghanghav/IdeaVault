@@ -6,6 +6,8 @@ import { UserButton } from '@clerk/nextjs'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IdeaFocusOverlay } from '@/components/IdeaFocusOverlay'
+import { ErrorBanner } from '@/components/ErrorBanner'
+import { useApiError } from '@/hooks/useApiError'
 import { DOMAINS } from '@idea-vault/types'
 import { MobileNav } from '@/components/Sidebar'
 
@@ -56,26 +58,60 @@ export default function GraphPage() {
   const [selectedIdea, setSelectedIdea] = useState<any | null>(null)
   const [hoveredNode, setHoveredNode]   = useState<string | null>(null)
   const [zoom, setZoom]                 = useState(1)
+  const { error, handleError, clearError } = useApiError()
 
-  useEffect(() => {
-    if (!api.isLoaded || !api.isSignedIn) return
-
-    api.getGraph().then(({ nodes: rawNodes, edges: rawEdges }) => {
+  const loadGraph = async () => {
+    try {
+      const { nodes: rawNodes, edges: rawEdges } = await api.getGraph()
       setNodeCount(rawNodes.length)
       setEdgeCount(rawEdges.length)
 
       const domains = [...new Set(rawNodes.map((n: any) => n.data?.domain).filter(Boolean))] as string[]
       setActiveDomains(domains)
 
-      if (!svgRef.current || rawNodes.length === 0) {
-        setLoading(false)
-        return
-      }
+      // Clear the old drawing first, so a deleted last node does not stay on screen
+      simRef.current?.stop()
+      if (!svgRef.current) return
+      d3.select(svgRef.current).selectAll('*').remove()
 
-      buildGraph(rawNodes, rawEdges)
+      if (rawNodes.length > 0) buildGraph(rawNodes, rawEdges)
+    } catch (err) {
+      handleError(err)
+    } finally {
       setLoading(false)
-    }).catch(() => setLoading(false))
+    }
+  }
+
+  useEffect(() => {
+    if (!api.isLoaded || !api.isSignedIn) return
+    loadGraph()
   }, [api.isLoaded, api.isSignedIn])
+
+  // The graph only carries titles, so fetch the full idea before opening it
+  const openIdea = async (id: string) => {
+    clearError()
+    try {
+      setSelectedIdea(await api.getIdea(id))
+    } catch (err) {
+      handleError(err)
+    }
+  }
+
+  // Errors are thrown to the overlay, which shows them and stays open
+  const handleDelete = async (id: string) => {
+    await api.deleteIdea(id)
+    void loadGraph()
+  }
+
+  const handleStatusChange = async (id: string, status: string) => {
+    clearError()
+    try {
+      await api.updateIdea(id, { status })
+      setSelectedIdea((p: any) => (p ? { ...p, status } : p))
+    } catch (err) {
+      handleError(err)
+    }
+  }
 
   const buildGraph = (rawNodes: any[], rawEdges: any[]) => {
     const svg = d3.select(svgRef.current!)
@@ -284,16 +320,7 @@ dotPattern.append('circle')
       })
       .on('click', (event, d: GraphNode) => {
         event.stopPropagation()
-        setSelectedIdea({
-          id:          d.id,
-          title:       d.label,
-          domain:      d.domain,
-          status:      d.status,
-          rawDump:     d.rawDump,
-          enrichment:  d.enrichment,
-          createdAt:   d.createdAt,
-          updatedAt:   d.createdAt,
-        })
+        openIdea(d.id)
       })
 
     // ── Force simulation ──
@@ -572,13 +599,20 @@ width: '100%', height: '100dvh',      background: 'var(--bg)',
         </div>
       )}
 
+      {error && (
+        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 110, width: 'min(420px, calc(100% - 32px))', background: 'var(--surface)', borderRadius: 10 }}>
+          <ErrorBanner error={error} onDismiss={clearError} />
+        </div>
+      )}
+
       {/* ── Idea overlay on node click ── */}
       {selectedIdea && (
         <IdeaFocusOverlay
           idea={selectedIdea}
           onClose={() => setSelectedIdea(null)}
-          onDelete={() => setSelectedIdea(null)}
-          onStatusChange={() => {}}
+          onDelete={handleDelete}
+          onStatusChange={handleStatusChange}
+          onOpenIdea={openIdea}
         />
       )}
     </div>
