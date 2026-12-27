@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UserButton } from '@clerk/nextjs'
 import { useApi } from '@/hooks/useApi'
 import { KanbanBoard } from '@/components/KanbanBoard'
@@ -26,12 +26,20 @@ export default function DashboardPage() {
 
   const { error: fetchError, handleError, clearError } = useApiError()
 
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  // Used to drop responses that arrive after the domain filter has changed
+  const activeFilter = useRef(domainFilter)
+  activeFilter.current = domainFilter
+
   const fetchIdeas = async () => {
     try {
       const res = await api.getIdeas(
         domainFilter !== 'ALL' ? { domain: domainFilter } : undefined
       )
+      if (activeFilter.current !== domainFilter) return
       setIdeas(res.data)
+      setHasMore(res.hasNextPage)
     } catch (err) {
       handleError(err)
     } finally {
@@ -39,8 +47,33 @@ export default function DashboardPage() {
     }
   }
 
+  const loadMore = async () => {
+    // Take the cursor from the list itself, so it is never a deleted idea
+    const cursor = ideas[ideas.length - 1]?.id
+    if (!cursor) return fetchIdeas()
+    setLoadingMore(true)
+    clearError()
+    try {
+      const res = await api.getIdeas({
+        cursor,
+        ...(domainFilter !== 'ALL' && { domain: domainFilter }),
+      })
+      if (activeFilter.current !== domainFilter) return
+      setIdeas(prev => [
+        ...prev,
+        ...res.data.filter((n: Idea) => !prev.some(p => p.id === n.id)),
+      ])
+      setHasMore(res.hasNextPage)
+    } catch (err) {
+      handleError(err)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   useEffect(() => {
     if (!api.isLoaded || !api.isSignedIn) return
+    setHasMore(false)
     fetchIdeas()
   }, [domainFilter, api.isLoaded, api.isSignedIn])
 
@@ -68,7 +101,7 @@ export default function DashboardPage() {
 
   const handleCreated = (newIdea?: any) => {
     if (newIdea) setIdeas(prev => [{ ...newIdea, enrichment: null }, ...prev])
-    setTimeout(() => fetchIdeas(), 300)
+    else fetchIdeas()
   }
 
   const handleIdeaCreated = (ideaId: string) => {
@@ -113,10 +146,17 @@ export default function DashboardPage() {
     }
   }
   const handleStatusChange = async (id: string, status: string) => {
-    await api.updateIdea(id, { status })
+    clearError()
+    try {
+      await api.updateIdea(id, { status })
+    } catch (err) {
+      handleError(err)
+      return false
+    }
     setIdeas(prev =>
       prev.map(i => (i.id === id ? { ...i, status: status as any } : i))
     )
+    return true
   }
 
   const filteredIdeas =
@@ -168,7 +208,7 @@ export default function DashboardPage() {
             <p style={{ fontSize: 13, color: 'var(--text-3)' }}>
               {loading
                 ? '...'
-                : `${ideas.length} idea${ideas.length !== 1 ? 's' : ''} · dump raw, AI enriches`}
+                : `${ideas.length}${hasMore ? '+' : ''} idea${ideas.length !== 1 ? 's' : ''} · dump raw, AI enriches`}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -380,15 +420,36 @@ export default function DashboardPage() {
           onCaptureClick={() => setCreateOpen(true)}
         />
 
+        {hasMore && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              style={{
+                padding: '8px 18px',
+                borderRadius: 8,
+                fontSize: 12,
+                cursor: loadingMore ? 'default' : 'pointer',
+                border: '0.5px solid var(--border-2)',
+                background: 'var(--surface)',
+                color: 'var(--text-2)',
+              }}
+            >
+              {loadingMore ? 'Loading…' : 'Load more'}
+            </button>
+          </div>
+        )}
+
         {selectedIdea && (
           <IdeaFocusOverlay
             idea={selectedIdea}
             onClose={() => setSelectedIdea(null)}
             onDelete={handleDelete}
             onStatusChange={async (id, status) => {
-            await api.updateIdea(id, { status })
-            setSelectedIdea((p: any) => (p ? { ...p, status } : p))
-          }}
+              if (await handleStatusChange(id, status)) {
+                setSelectedIdea((p: any) => (p ? { ...p, status } : p))
+              }
+            }}
           onOpenIdea={async (id) => {
             try { setSelectedIdea(await api.getIdea(id)) } catch {}
           }}

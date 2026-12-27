@@ -55,6 +55,12 @@ set_global_textmap(
 FastAPIInstrumentor.instrument_app(app)
 
 # ---- Routes ----
+# Refuse to start unprotected. Checked after the imports above, which load .env
+if not os.getenv("AI_WORKER_SECRET") and os.getenv("ALLOW_UNAUTHENTICATED") != "true":
+    raise RuntimeError(
+        "AI_WORKER_SECRET is not set. For local development only, set ALLOW_UNAUTHENTICATED=true"
+    )
+
 @app.middleware("http")
 async def require_secret(request: Request, call_next):
     secret = os.getenv("AI_WORKER_SECRET")
