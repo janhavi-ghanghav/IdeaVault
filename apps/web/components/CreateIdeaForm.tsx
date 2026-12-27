@@ -135,7 +135,7 @@ export function CreateIdeaForm({ onCreated, onIdeaCreated, onCancel }: Props) {
         {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <p style={{ fontSize: 11, color: 'var(--text-3)' }}>
-            ⌘↵ to save · Esc to cancel
+            Ctrl/⌘ + Enter to save · Esc to cancel
           </p>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
