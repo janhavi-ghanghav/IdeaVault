@@ -19,12 +19,9 @@ interface Goal {
 }
 
 const QUALITY_LABELS: Record<number, string> = {
-  0: 'Blackout',
-  1: 'Wrong',
-  2: 'Familiar',
-  3: 'Hard recall',
-  4: 'Correct',
-  5: 'Perfect',
+  1: 'Forgot',
+  3: 'Hard',
+  5: 'Easy',
 }
 
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
@@ -375,7 +372,7 @@ function GoalCard({
             display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)',
             gap: 7, marginBottom: 14,
           }}>
-            {([0, 1, 2, 3, 4, 5] as const).map(q => {
+            {([1, 3, 5] as const).map(q => {
               const fail = q < 3
               return (
                 <button
@@ -397,12 +394,6 @@ function GoalCard({
                     (e.currentTarget as HTMLButtonElement).style.background = 'var(--surface)'
                   }}
                 >
-                  <span style={{
-                    display: 'block', fontSize: 16, fontWeight: 500,
-                    color: fail ? '#b91c1c' : '#1a6b42', marginBottom: 3,
-                  }}>
-                    {q}
-                  </span>
                   <span style={{
                     display: 'block', fontSize: 10,
                     color: fail ? '#dc6b6b' : '#4a9b71',
