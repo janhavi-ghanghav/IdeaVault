@@ -56,11 +56,6 @@ export function IdeaFocusOverlay({
     return () => { cancelled = true }
   }, [idea.id, api.isLoaded, api.isSignedIn])
 
-  const cycleStatus = () => {
-    const i = CYCLE.indexOf(idea.status as (typeof CYCLE)[number])
-    onStatusChange(idea.id, CYCLE[(i + 1) % CYCLE.length])
-  }
-
   const e = idea.enrichment
   const phases = Array.isArray(e?.phases) ? (e!.phases as any[]) : []
   const steps = Array.isArray(e?.nextSteps) ? (e!.nextSteps as any[]) : []
@@ -116,18 +111,22 @@ export function IdeaFocusOverlay({
           </Card>
 
           <Card>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[idea.status] ?? STATUS_STYLES.PENDING}`}>
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 {idea.status}
               </span>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={cycleStatus}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text-1)] transition-colors hover:bg-[var(--surface)]"
-                >
-                  Change
-                </button>
+                {CYCLE.map(status => (
+                  <button
+                    key={status}
+                    onClick={() => onStatusChange(idea.id, status)}
+                    aria-pressed={idea.status === status}
+                    className={`rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium text-[var(--text-1)] ${idea.status === status ? 'border-[var(--em)] bg-[var(--em-light)]' : 'border-[var(--border)] bg-[var(--surface-2)]'}`}
+                  >
+                    {status.charAt(0) + status.slice(1).toLowerCase()}
+                  </button>
+                ))}
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
                   aria-label="Delete idea"
