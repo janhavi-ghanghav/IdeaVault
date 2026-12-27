@@ -146,10 +146,17 @@ export default function DashboardPage() {
     }
   }
   const handleStatusChange = async (id: string, status: string) => {
-    await api.updateIdea(id, { status })
+    clearError()
+    try {
+      await api.updateIdea(id, { status })
+    } catch (err) {
+      handleError(err)
+      return false
+    }
     setIdeas(prev =>
       prev.map(i => (i.id === id ? { ...i, status: status as any } : i))
     )
+    return true
   }
 
   const filteredIdeas =
@@ -439,9 +446,10 @@ export default function DashboardPage() {
             onClose={() => setSelectedIdea(null)}
             onDelete={handleDelete}
             onStatusChange={async (id, status) => {
-            await api.updateIdea(id, { status })
-            setSelectedIdea((p: any) => (p ? { ...p, status } : p))
-          }}
+              if (await handleStatusChange(id, status)) {
+                setSelectedIdea((p: any) => (p ? { ...p, status } : p))
+              }
+            }}
           onOpenIdea={async (id) => {
             try { setSelectedIdea(await api.getIdea(id)) } catch {}
           }}
