@@ -22,6 +22,8 @@ export default function FocusPage() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const { error, handleError, clearError } = useApiError()
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [form, setForm] = useState({
     availableHours: 14,
     energyLevel: 3,
@@ -30,11 +32,13 @@ export default function FocusPage() {
 
   useEffect(() => {
     if (!api.isLoaded || !api.isSignedIn) return
+    setLoading(true)
+    setLoadFailed(false)
     api.getCheckin()
       .then(data => setCheckin(data))
-      .catch(() => setCheckin(null))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false))
-  }, [api.isLoaded, api.isSignedIn])
+  }, [api.isLoaded, api.isSignedIn, attempt])
 
   const handleSubmit = async () => {
     setSubmitting(true)
@@ -85,6 +89,16 @@ export default function FocusPage() {
         )}
         {loading ? (
           <SkeletonFocus />
+        ) : loadFailed ? (
+          <div role="alert" style={{ fontSize: 13, color: 'var(--text-2)' }}>
+            <p style={{ marginBottom: 12 }}>Could not load your weekly focus.</p>
+            <button
+              onClick={() => setAttempt(n => n + 1)}
+              style={{ padding: '8px 16px', borderRadius: 8, border: '0.5px solid var(--border-2)', background: 'var(--surface)', color: 'var(--text-1)', cursor: 'pointer' }}
+            >
+              Try again
+            </button>
+          </div>
         ) : focusRec ? (
           <FocusResult rec={focusRec} />
         ) : (
