@@ -27,11 +27,7 @@ function nextSM2(quality: number, s: SM2State): SM2State {
   return { repetitions: s.repetitions + 1, easeFactor: ef, interval }
 }
 
-const REVIEW_CHOICES = [
-  { q: 1, label: 'Forgot' },
-  { q: 3, label: 'Hard' },
-  { q: 5, label: 'Easy' },
-]
+const QUALITY_LABELS = ['Blackout', 'Wrong', 'Familiar', 'Hard recall', 'Correct', 'Perfect']
 
 // ─── Shell ───────────────────────────────────────────────────────────────────
 export function FeatureShowcase() {
@@ -328,7 +324,7 @@ function GoalsPreview() {
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        {REVIEW_CHOICES.map(({ q, label }) => {
+        {QUALITY_LABELS.map((label, q) => {
           const fail = q < 3
           return (
             <button
@@ -337,7 +333,8 @@ function GoalsPreview() {
               className="rounded-[var(--radius-md)] border bg-[var(--surface)] px-2 py-2.5 text-center transition-colors hover:bg-[var(--surface-2)]"
               style={{ borderColor: fail ? '#fca5a5' : '#6ee7b7' }}
             >
-              <span className="block text-[13px] font-medium text-[var(--text-1)]">{label}</span>
+              <span className="block text-base font-medium text-[var(--text-1)]">{q}</span>
+              <span className="block text-[10px] text-[var(--text-3)]">{label}</span>
             </button>
           )
         })}
@@ -346,7 +343,7 @@ function GoalsPreview() {
       <div className="flex items-center justify-between text-[11px] text-[var(--text-3)]">
         <span>
           {last === null
-            ? 'Try Easy a few times, then Forgot.'
+            ? 'Try 4 a few times, then try 1.'
             : last < 3
               ? 'Failed: interval resets to 1 day, ease factor unchanged.'
               : 'Passed: interval grows, ease factor adjusts.'}
