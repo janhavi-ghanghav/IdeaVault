@@ -12,16 +12,17 @@ type Stage = keyof typeof RANK
 export function HeroDemo() {
   const [reduced, setReduced] = useState(false)
   const [cycle, setCycle] = useState(0)
-  const [stage, setStage] = useState<Stage>('typing')
-  const [titleLen, setTitleLen] = useState(0)
-  const [dumpLen, setDumpLen] = useState(0)
+  const [stage, setStage] = useState<Stage>('done')
+  const [titleLen, setTitleLen] = useState(TITLE.length)
+  const [dumpLen, setDumpLen] = useState(DUMP.length)
 
   useEffect(() => {
     setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
 
   useEffect(() => {
-    if (reduced) {
+    // Show the finished result until the visitor asks to watch it
+    if (reduced || cycle === 0) {
       setStage('done')
       setTitleLen(TITLE.length)
       setDumpLen(DUMP.length)
@@ -62,8 +63,6 @@ export function HeroDemo() {
       await wait(1700)
       if (cancelled) return
       setStage('done')
-      await wait(7000)
-      if (!cancelled) setCycle(c => c + 1)
     })()
 
     return () => {
@@ -79,9 +78,10 @@ export function HeroDemo() {
   return (
     <div
       className="relative"
-      role="img"
+      role="group"
       aria-label="Animated sample: a raw idea is saved, then enriched with a summary and plan, then linked to a related idea."
     >
+      <div className="relative">
       {/* stacked-paper layers for a tactile feel */}
       <div aria-hidden className="absolute inset-0 translate-x-3 translate-y-3 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface-2)]" />
       <div aria-hidden className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]" />
@@ -194,6 +194,8 @@ export function HeroDemo() {
         </div>
       </div>
 
+      </div>
+
       <div className="relative mt-5 flex items-center justify-between text-[11px] text-[var(--text-2)]">
         <span>Sample data. This is what the real app does.</span>
         {!reduced && (
@@ -201,7 +203,7 @@ export function HeroDemo() {
             onClick={() => setCycle(c => c + 1)}
             className="underline-offset-2 hover:text-[var(--text-1)] hover:underline"
           >
-            Replay
+            {cycle === 0 ? 'Play demo' : 'Replay'}
           </button>
         )}
       </div>
