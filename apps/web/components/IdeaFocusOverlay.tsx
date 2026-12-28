@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Idea } from '@idea-vault/types'
 import { useApi } from '@/hooks/useApi'
 import { useApiError } from '@/hooks/useApiError'
@@ -36,6 +36,33 @@ export function IdeaFocusOverlay({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [similar, setSimilar] = useState<Similar[]>([])
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  // Move focus into the popup, and give it back to the card on close
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    dialogRef.current?.focus()
+    return () => previous?.focus()
+  }, [])
+
+  const keepFocusInside = (ev: React.KeyboardEvent) => {
+    if (ev.key !== 'Tab') return
+    const items = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input, textarea, select'
+    )
+    if (!items?.length) return
+    const first = items[0]
+    const last = items[items.length - 1]
+    const active = document.activeElement
+    if (ev.shiftKey && (active === first || active === dialogRef.current)) {
+      ev.preventDefault()
+      last.focus()
+    } else if (!ev.shiftKey && active === last) {
+      ev.preventDefault()
+      first.focus()
+    }
+  }
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', handler)
@@ -71,6 +98,9 @@ export function IdeaFocusOverlay({
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xl sm:p-6"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={keepFocusInside}
         role="dialog"
         aria-modal="true"
         aria-label={idea.title}
