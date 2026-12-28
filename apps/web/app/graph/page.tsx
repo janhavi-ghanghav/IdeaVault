@@ -218,7 +218,7 @@ dotPattern.append('circle')
       .join('line')
       .attr('stroke', colorBorder2)
       .attr('stroke-width', (d: GraphEdge) => ((d.similarity ?? 0.5) * 2).toString())
-      .attr('stroke-opacity', 0.5)
+      .attr('stroke-opacity', 0.85)
 
     // ── Nodes ──
     const nodeGroup = container.append('g').attr('class', 'nodes')
@@ -277,7 +277,7 @@ dotPattern.append('circle')
       .text((d: GraphNode) => truncate(d.label, 20))
       .attr('text-anchor', 'middle')
       .attr('dy', (d: GraphNode) => nodeRadius(d) + 12)
-      .attr('font-size', 10)
+      .attr('font-size', 13)
       .attr('font-family', 'DM Sans, sans-serif')
       .attr('fill', colorText3)
       .attr('pointer-events', 'none')
@@ -378,7 +378,7 @@ setTimeout(() => {
   const midX = bounds.x + bounds.width / 2
   const midY = bounds.y + bounds.height / 2
   const scale = Math.min(
-    0.85,
+    1.3,
     0.85 / Math.max(bounds.width / fullW, bounds.height / fullH)
   )
   const translateX = fullW / 2 - scale * midX
@@ -409,7 +409,7 @@ setTimeout(() => {
 
   // ── Helpers ──
   const nodeRadius = (d: GraphNode) =>
-    Math.max(10, Math.min(28, 12 + d.connectionCount * 3))
+    Math.max(14, Math.min(32, 16 + d.connectionCount * 3))
 
   const truncate = (str: string, len: number) =>
     str.length > len ? str.slice(0, len) + '…' : str
