@@ -210,7 +210,11 @@ function AddGoalForm({
       padding: '20px 22px',
       marginBottom: 24,
     }}>
+      <label htmlFor="goal-title" style={{ display: 'block', fontSize: 11, color: 'var(--text-2)', marginBottom: 4 }}>
+        Goal
+      </label>
       <input
+        id="goal-title"
         type="text"
         placeholder="What do you want to learn?"
         value={title}
@@ -223,9 +227,13 @@ function AddGoalForm({
           borderBottom: '0.5px solid var(--border)', marginBottom: 12,
         }}
       />
+      <label htmlFor="goal-why" style={{ display: 'block', fontSize: 11, color: 'var(--text-2)', marginBottom: 4 }}>
+        Why it matters (optional)
+      </label>
       <input
+        id="goal-why"
         type="text"
-        placeholder="Why does this matter to you? (optional)"
+        placeholder="Why does this matter to you?"
         value={why}
         onChange={e => onWhyChange(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && onSubmit()}
