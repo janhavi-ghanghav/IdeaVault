@@ -71,7 +71,7 @@ flowchart LR
 
 The full reasoning is in [DECISION_LOG.md](./DECISION_LOG.md).
 
-- **Queue instead of inline AI calls.** The API returns right after saving. The worker makes up to 3 attempts with exponential backoff.
+- **Queue instead of inline AI calls.** The API returns right after saving. The worker makes up to 3 attempts, with exponential backoff and jitter: the first retry comes after 10 to 20 seconds and the second after 20 to 40.
 - **Separate `Enrichment` table.** User-written and AI-generated data stay apart.
 - **pgvector instead of a separate vector database.** One less service. Search is currently an exact scan.
 - **Local embeddings.** No paid embedding API, at the cost of CPU-only speed.
@@ -83,9 +83,10 @@ The full reasoning is in [DECISION_LOG.md](./DECISION_LOG.md).
 
 - The enrichment, embedding and status change are saved in one transaction, without overwriting a status the user chose.
 - After 3 failed attempts an idea is marked `FAILED` and can be retried.
+- If the job cannot be queued, the saved idea is marked `FAILED` too, so it is not left pending.
 - Socket connections are authenticated, and users join only their own room.
 - Accounts are created on the first authenticated request, so sign-up does not depend on webhook timing.
-- Enrichment is limited per user with a fixed window (Redis `INCR` + `EXPIRE`).
+- Enrichment is limited per user with a fixed window (one Redis script, so the count and its expiry are set together).
 - The AI service checks a shared secret when `AI_WORKER_SECRET` is set.
 - The queue dashboard is password-protected in production.
 - Common prompt-injection phrases are stripped from user text. This is best-effort only.
@@ -181,7 +182,6 @@ idea-vault/
 - The similarity threshold (0.65) has not been tuned.
 - The demo uses Clerk development keys.
 - The app has a responsive layout for phones but has not been widely tested on real devices.
-- Deleting an idea from the graph page does not currently delete it.
 
 ## Roadmap
 
@@ -189,8 +189,7 @@ idea-vault/
 - HNSW index on the embedding column
 - Recovery for stuck jobs
 - Load testing
-- CI (type-check, tests, build)
 
 ---
 
-Built by Janhavi. [GitHub](https://github.com/quynx-dot) · [LinkedIn](https://linkedin.com/in/janhavi-ghanghav)
+Built by Janhavi. [GitHub](https://github.com/janhavi-ghanghav) · [LinkedIn](https://linkedin.com/in/janhavi-ghanghav)
