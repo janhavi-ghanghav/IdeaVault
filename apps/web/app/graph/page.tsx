@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { useApi } from '@/hooks/useApi'
 import { UserButton } from '@clerk/nextjs'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IdeaFocusOverlay } from '@/components/IdeaFocusOverlay'
@@ -460,8 +461,8 @@ width: '100%', height: '100dvh',      background: 'var(--bg)',
                 padding: '6px 8px', borderRadius: 8,
                 fontSize: 12,
                 fontWeight: active ? 500 : 400,
-                color: active ? '#065F46' : 'var(--text-2)',
-                background: active ? '#D1FAE5' : 'transparent',
+                color: active ? 'var(--em-text)' : 'var(--text-2)',
+                background: active ? 'var(--em-light)' : 'transparent',
                 textDecoration: 'none',
                 transition: 'background 0.12s, color 0.12s',
               }}>
@@ -473,8 +474,9 @@ width: '100%', height: '100dvh',      background: 'var(--bg)',
             )
           })}
         </nav>
-        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '0.5px solid #e8e6e2' }}>
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '0.5px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <UserButton />
+          <ThemeToggle />
         </div>
       </div>
 
