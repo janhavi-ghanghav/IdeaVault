@@ -109,7 +109,7 @@ export default function GoalsPage() {
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg)' }}>
       <Sidebar />
 
-      <main style={{ flex: 1, padding: '40px 44px', maxWidth: 680 }}>
+      <main style={{ flex: 1, padding: '40px 44px', maxWidth: 680, width: '100%', margin: '0 auto' }}>
         <h1 style={{
           fontSize: 22, fontWeight: 500, letterSpacing: '-0.4px',
           color: 'var(--text-1)', marginBottom: 4,
