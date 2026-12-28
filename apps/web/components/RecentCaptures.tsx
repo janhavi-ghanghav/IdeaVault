@@ -132,6 +132,15 @@ function RecentCard({
   return (
     <div
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => {
+        // ignore keys pressed on the buttons inside the card
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
       style={{
         flexShrink: 0,
         width: 200,

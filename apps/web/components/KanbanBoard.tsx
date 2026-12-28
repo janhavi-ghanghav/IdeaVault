@@ -158,6 +158,15 @@ function KanbanCard({
   return (
     <div
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => {
+        // ignore keys pressed on the buttons inside the card
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
       className="mb-2 cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-2)] hover:shadow-md"
     >
       <div className="mb-3 flex items-center justify-between">
