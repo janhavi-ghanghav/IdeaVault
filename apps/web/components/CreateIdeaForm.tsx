@@ -100,7 +100,6 @@ export function CreateIdeaForm({ onCreated, onIdeaCreated, onCancel }: Props) {
             fontSize: 16,
             fontWeight: 500,
             color: 'var(--text-1)',
-            outline: 'none',
             marginBottom: 10,
             padding: 0,
           }}
@@ -118,7 +117,6 @@ export function CreateIdeaForm({ onCreated, onIdeaCreated, onCancel }: Props) {
             background: 'transparent',
             fontSize: 13,
             color: 'var(--text-2)',
-            outline: 'none',
             resize: 'none',
             lineHeight: 1.7,
             padding: 0,

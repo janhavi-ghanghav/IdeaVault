@@ -43,7 +43,6 @@ export default function GoalsPage() {
   const [creating, setCreating]   = useState(false)
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const { error, handleError, clearError } = useApiError()
-  
 
   const fetchGoals = async () => {
     try {
@@ -226,7 +225,7 @@ function AddGoalForm({
         style={{
           width: '100%', border: 'none', background: 'transparent',
           fontSize: 15, fontWeight: 500, color: 'var(--text-1)',
-          outline: 'none', paddingBottom: 10,
+          paddingBottom: 10,
           borderBottom: '0.5px solid var(--border)', marginBottom: 12,
         }}
       />
@@ -242,7 +241,7 @@ function AddGoalForm({
         onKeyDown={e => e.key === 'Enter' && onSubmit()}
         style={{
           width: '100%', border: 'none', background: 'transparent',
-          fontSize: 13, color: 'var(--text-2)', outline: 'none',
+          fontSize: 13, color: 'var(--text-2)',
           marginBottom: 14,
         }}
       />
