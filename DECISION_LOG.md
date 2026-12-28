@@ -10,7 +10,7 @@ Architectural decisions made during development of IdeaVault, with context and t
 
 **Context:** Initial implementation called the Groq API synchronously inside `POST /ideas`. Response time: ~2200ms. Under concurrent load this exhausted the Postgres connection pool.
 
-**Decision:** Enqueue a BullMQ job on idea creation. API returns in ~80ms. A separate Node worker process picks up jobs and calls the Python AI service independently.
+**Decision:** Enqueue a BullMQ job on idea creation. The API responds without waiting for the AI call. A separate Node worker process picks up jobs and calls the Python AI service independently.
 
 **Tradeoffs:**
 - Pro: Fast API response, resilient to AI service slowness, automatic retry on failure

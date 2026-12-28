@@ -8,6 +8,8 @@ import { EnrichmentSchema } from '../schemas/enrichment'
 import { cache } from '../lib/cache'
 import { context, propagation } from '@opentelemetry/api'
 
+import { retriesExhausted } from '../lib/jobFailure'
+
 interface EnrichmentJobData {
   ideaId: string
   userId: string
@@ -83,7 +85,8 @@ const worker = new Worker<EnrichmentJobData>(
 
       // Only move PENDING -> ENRICHED. Never overwrite a status the user chose.
       await tx.idea.updateMany({
-        where: { id: ideaId, status: 'PENDING' },
+        // FAILED too: a job can arrive late after queueing timed out
+        where: { id: ideaId, status: { in: ['PENDING', 'FAILED'] } },
         data: { status: 'ENRICHED' },
       })
     })
@@ -114,7 +117,7 @@ worker.on('failed', async (job, err) => {
   console.log(`[Worker] Job ${job?.id} failed:`, err.message)
   if (!job) return
 
-  const exhausted = job.attemptsMade >= (job.opts.attempts ?? 3)
+  const exhausted = retriesExhausted(job)
   if (!exhausted) return
 
   try {

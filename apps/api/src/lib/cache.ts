@@ -1,3 +1,4 @@
+import { withTimeout } from './timeout'
 import { redis } from '../queue'
 import IORedis from 'ioredis'
 
@@ -13,32 +14,24 @@ const TTL = {
 
 export const cache = {
     // Get ideas list for a user
+    // The cache is optional: a Redis problem must not break a request
     async getIdeas(userId: string) {
-        const key = `ideas:${userId}`
-        const cached = await redis.get(key)
-
-        if (cached) {
-            console.log(`[Cache] HIT — ${key}`)
-            return JSON.parse(cached)
+        try {
+            const cached = await withTimeout(redis.get(`ideas:${userId}`), 500)
+            return cached ? JSON.parse(cached) : null
+        } catch {
+            return null
         }
-        console.log(`[Cache] MISS — ${key}`)
-        return null
     },
 
-    // Set as list for a user
     async setIdeas(userId: string, data: any) {
-        const key = `ideas:${userId}`
-        await redis.setex(key, TTL.IDEAS_LIST, JSON.stringify(data))
+        await withTimeout(redis.setex(`ideas:${userId}`, TTL.IDEAS_LIST, JSON.stringify(data)), 500).catch(() => {})
     },
 
-    // Invalidate ideas list for a user
     async invalidateIdeas(userId: string) {
-        const key = `ideas:${userId}`
-        await redis.del(key)
-        console.log(`[Cache] INVALIDATED — ${key}`)
+        await withTimeout(redis.del(`ideas:${userId}`), 500).catch(() => {})
     },
 
-    // Publish enrichment complete event
     async publishEnrichmentComplete(clerkId: string, ideaId: string, enrichment: any) {
         const payload = JSON.stringify({ clerkId, ideaId, enrichment })
         await redis.publish('enrichment:complete', payload)

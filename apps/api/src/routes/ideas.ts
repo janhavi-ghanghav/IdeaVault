@@ -6,24 +6,8 @@ import { cache } from '../lib/cache'
 import {redis} from '../queue'
 import { CreateIdeaSchema, ListIdeasQuery, SearchSchema, UpdateIdeaSchema } from '../schemas/ideas'
 
-const RATE_LIMIT = {
-  max: 10,
-  windowSec: 3600,
-}
-
-async function checkRateLimit(userId: string):Promise<{allowed:boolean, remaining:number}> {
-  const key = `ratelimit:enrichment:${userId}`
-  const count = await redis.incr(key)
-
-  if(count === 1){
-    await redis.expire(key, RATE_LIMIT.windowSec)
-  }
-
-  const allowed = count <=RATE_LIMIT.max
-  const remaining = Math.max(0, RATE_LIMIT.max-count)
-
-  return {allowed, remaining}
-}
+import { checkRateLimit, RATE_LIMIT } from '../lib/rateLimit'
+import { enqueueOrMarkFailed } from '../lib/enqueue'
 
 export async function ideasRoutes(fastify: FastifyInstance) {
 
@@ -62,7 +46,7 @@ const isDefaultQuery = !cursor && !domain && take === 10
       return reply.status(400).send({ error: 'title, rawDump, and domain are required' })
     }
 
-    const {allowed, remaining} = await checkRateLimit(request.userId)
+    const { allowed } = await checkRateLimit(redis, request.userId)
 
     if(!allowed){
       return reply.status(429).send({
@@ -80,18 +64,22 @@ const isDefaultQuery = !cursor && !domain && take === 10
       select: { clerkId: true }
     })
 
-    await enrichmentQueue.add('enrich', {
+    const queued = await enqueueOrMarkFailed(
+      () => enrichmentQueue.add('enrich', {
       ideaId: idea.id,
       userId: idea.userId,
       clerkId: user!.clerkId,
       title,
       rawDump,
       domain,
-    })
+    }),
+      () => prisma.idea.updateMany({ where: { id: idea.id, status: 'PENDING' }, data: { status: 'FAILED' } })
+    )
     await cache.invalidateIdeas(request.userId)
 
     console.log(`[API] Queued enrichment job for idea ${idea.id}`)
-    return reply.status(201).send({ ...idea, enrichment: null })
+    // The idea is saved either way. A failed one shows a retry button.
+    return reply.status(201).send({ ...idea, status: queued ? idea.status : 'FAILED', enrichment: null })
   })
     fastify.post('/ideas/:id/retry', { preHandler: authenticate }, async (request, reply) => {
     const { id } = request.params as { id: string }
@@ -103,7 +91,7 @@ const isDefaultQuery = !cursor && !domain && take === 10
     }
 
     // Retries use the same hourly AI limit
-    const { allowed } = await checkRateLimit(request.userId)
+    const { allowed } = await checkRateLimit(redis, request.userId)
     if (!allowed) {
       return reply.status(429).send({
         error: 'Rate limit exceeded',
@@ -118,16 +106,22 @@ const isDefaultQuery = !cursor && !domain && take === 10
     })
     const updated = await prisma.idea.update({ where: { id }, data: { status: 'PENDING' } })
 
-    await enrichmentQueue.add('enrich', {
+    const queued = await enqueueOrMarkFailed(
+      () => enrichmentQueue.add('enrich', {
       ideaId: idea.id,
       userId: idea.userId,
       clerkId: user!.clerkId,
       title: idea.title,
       rawDump: idea.rawDump,
       domain: idea.domain,
-    })
+    }),
+      () => prisma.idea.updateMany({ where: { id: idea.id, status: 'PENDING' }, data: { status: 'FAILED' } })
+    )
     await cache.invalidateIdeas(request.userId)
 
+    if (!queued) {
+      return reply.status(503).send({ error: 'Could not queue the idea. Please try again shortly.' })
+    }
     return reply.send({ ...updated, enrichment: null })
   })
   fastify.get('/ideas/:id', { preHandler: authenticate }, async (request, reply) => {
