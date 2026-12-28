@@ -450,7 +450,7 @@ width: '100%', height: '100dvh',      background: 'var(--bg)',
           paddingBottom: 10, marginBottom: 10,
           borderBottom: '0.5px solid #e8e6e2',
         }}>
-          Personal Clarity OS
+          AI notebook for your ideas
         </p>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {NAV.map(({ href, label, icon }) => {

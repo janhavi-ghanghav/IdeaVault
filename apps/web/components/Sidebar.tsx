@@ -52,7 +52,7 @@ export function Sidebar() {
             IdeaVault
           </p>
           <p style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2, letterSpacing: '0.1px' }}>
-            Personal Clarity OS
+            AI notebook for your ideas
           </p>
         </div>
 
