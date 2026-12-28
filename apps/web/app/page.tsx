@@ -4,7 +4,9 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { HeroDemo } from '@/components/HeroDemo'
 import { FeatureShowcase } from '@/components/FeatureShowcase'
 import { LandingFaq } from '@/components/LandingFaq'
-import { DEMO_VIDEO, PIPELINE, SCREENSHOTS, STACK, STEPS, dom } from '@/lib/landingData'
+import { DEMO_VIDEO, PIPELINE, SCREENSHOTS, STACK } from '@/lib/landingData'
+
+const REPO = 'https://github.com/janhavi-ghanghav/IdeaVault'
 
 const btnPrimary =
   'inline-flex items-center justify-center rounded-[var(--radius-md)] bg-[var(--em)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90'
@@ -23,7 +25,7 @@ export default async function Home() {
   const { userId } = await auth()
   const signedIn = !!userId
   const startHref = signedIn ? '/dashboard' : '/sign-up'
-  const startLabel = signedIn ? 'Open your dashboard' : 'Get started'
+  const startLabel = signedIn ? 'Open your dashboard' : 'Save your first idea'
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-1)]">
@@ -34,9 +36,10 @@ export default async function Home() {
             IdeaVault
           </Link>
           <nav className="hidden items-center gap-5 text-[13px] text-[var(--text-2)] sm:flex">
-            <a href="#features" className="hover:text-[var(--text-1)]">Features</a>
-            <a href="#architecture" className="hover:text-[var(--text-1)]">Architecture</a>
+            <a href="#showcase" className="hover:text-[var(--text-1)]">Try it</a>
+            <a href="#architecture" className="hover:text-[var(--text-1)]">How it&apos;s built</a>
             <a href="#faq" className="hover:text-[var(--text-1)]">FAQ</a>
+            <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-1)]">GitHub</a>
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -71,57 +74,28 @@ export default async function Home() {
           <div className="fade-up relative">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.8px] text-[var(--text-2)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--em)]" />
-              Personal Clarity OS
+              AI notebook for your ideas
             </p>
             <h1 className="font-display text-4xl font-medium leading-[1.08] tracking-[-1.2px] sm:text-5xl">
               Your messy ideas, turned into plans.
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-7 text-[var(--text-2)]">
-              Paste a half-formed thought. IdeaVault saves it instantly, then adds a summary, a rough
-              plan and next steps in the background, and links it to ideas you already have.
+              Type a rough thought. It saves instantly, then AI adds a summary, a plan and next
+              steps, and links similar ideas.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href={startHref} className={btnPrimary}>{startLabel}</Link>
-              <a href="#architecture" className={btnGhost}>Watch walkthrough</a>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-2">
-              {STACK.map(s => (
-                <span key={s} className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text-2)]">
-                  {s}
-                </span>
-              ))}
+              <a href={DEMO_VIDEO.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+                Watch demo
+              </a>
+              <a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-2 text-sm font-medium text-[var(--text-1)] underline underline-offset-4">
+                View code
+              </a>
             </div>
           </div>
 
           <div className="relative pr-3 pb-3">
             <HeroDemo />
-          </div>
-        </section>
-
-        {/* Four things it does (also direct links) */}
-        <section id="features" className="scroll-mt-20 pb-20">
-          <SectionLabel>What it does</SectionLabel>
-          <h2 className="font-display mb-6 text-2xl font-medium tracking-tight">
-            Four things, in the order you need them.
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map(s => (
-              <Link
-                key={s.n}
-                href={s.href}
-                className="group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] transition-all duration-200 hover:-translate-y-1 hover:border-[var(--border-2)] hover:shadow-lg"
-              >
-                <div className="h-[3px]" style={{ background: dom(s.domain, 'accent') }} />
-                <div className="flex flex-1 flex-col p-4">
-                  <p className="font-mono text-[10px]" style={{ color: dom(s.domain, 'text') }}>{s.n}</p>
-                  <h3 className="font-display mt-1 text-[16px] font-medium text-[var(--text-1)]">{s.title}</h3>
-                  <p className="mt-2 flex-1 text-[12.5px] leading-6 text-[var(--text-2)]">{s.text}</p>
-                  <p className="mt-4 font-mono text-[10px] text-[var(--text-2)] transition-colors group-hover:text-[var(--em)]">
-                    {s.open} →
-                  </p>
-                </div>
-              </Link>
-            ))}
           </div>
         </section>
 
@@ -157,8 +131,19 @@ export default async function Home() {
 
         {/* Architecture + video */}
         <section id="architecture" className="scroll-mt-20 pb-20">
-          <SectionLabel>Architecture &amp; demo</SectionLabel>
+          <SectionLabel>How it&apos;s built</SectionLabel>
           <h2 className="font-display mb-6 text-2xl font-medium tracking-tight">{DEMO_VIDEO.title}</h2>
+            <div className="mt-8 flex flex-wrap gap-2">
+              {STACK.map(s => (
+                <span key={s} className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text-2)]">
+                  {s}
+                </span>
+              ))}
+            </div>
+          <ul className="mb-6 mt-4 list-disc pl-5 text-[13px] leading-6 text-[var(--text-2)]">
+            <li>Saving never waits for AI. A background queue does that work.</li>
+            <li>Failed AI jobs are retried, up to three attempts in total.</li>
+          </ul>
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
             <a
               href={DEMO_VIDEO.url}
@@ -251,7 +236,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-[12px] text-[var(--text-2)]">
           <p>Built by Janhavi</p>
           <div className="flex gap-4">
-            <a href="https://github.com/quynx-dot" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-1)]">GitHub</a>
+            <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-1)]">GitHub</a>
             <a href="https://linkedin.com/in/janhavi-ghanghav" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-1)]">LinkedIn</a>
           </div>
         </div>
