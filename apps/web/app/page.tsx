@@ -39,7 +39,6 @@ export default async function Home() {
             <a href="#showcase" className="hover:text-[var(--text-1)]">Try it</a>
             <a href="#architecture" className="hover:text-[var(--text-1)]">How it&apos;s built</a>
             <a href="#faq" className="hover:text-[var(--text-1)]">FAQ</a>
-            <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-1)]">GitHub</a>
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -85,12 +84,7 @@ export default async function Home() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href={startHref} className={btnPrimary}>{startLabel}</Link>
-              <a href={DEMO_VIDEO.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>
-                Watch demo
-              </a>
-              <a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-2 text-sm font-medium text-[var(--text-1)] underline underline-offset-4">
-                View code
-              </a>
+              <a href="#showcase" className={btnGhost}>Try it without signing up</a>
             </div>
           </div>
 
@@ -162,7 +156,7 @@ export default async function Home() {
                 <div className="mb-4 flex items-center justify-between">
                   <span className="inline-flex items-center gap-2 rounded-full bg-[var(--em)] px-3 py-1 text-[11px] font-medium text-[var(--bg)]">
                     <svg width="9" height="10" viewBox="0 0 9 10" aria-hidden><path d="M0 0l9 5-9 5z" fill="currentColor" /></svg>
-                    Video walkthrough
+                    Architecture video
                   </span>
                   <div className="flex gap-1.5">
                     {DEMO_VIDEO.tags.map(t => (
@@ -200,6 +194,9 @@ export default async function Home() {
               </div>
               <a href={DEMO_VIDEO.url} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
                 {DEMO_VIDEO.ctaLabel} →
+              </a>
+              <a href={REPO} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+                View code
               </a>
             </div>
           </div>

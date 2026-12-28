@@ -6,15 +6,15 @@ export const dom = (domain: string, part: 'accent' | 'bg' | 'text') =>
 
 // ─── Video ───────────────────────────────────────────────────────────────────
 export const DEMO_VIDEO = {
-  title: 'How IdeaVault works, end to end',
+  title: 'How IdeaVault is built',
   subtitle:
-    'A walkthrough of the architecture and a live demo: from a raw idea dump to a real-time enriched card.',
+    'A walkthrough of the architecture: how a raw idea becomes an enriched card.',
   // Set NEXT_PUBLIC_DEMO_VIDEO_URL in apps/web/.env (YouTube unlisted / Loom recommended).
   url:
     process.env.NEXT_PUBLIC_DEMO_VIDEO_URL ??
     'https://drive.google.com/file/d/12ll_RisEnZhDj9ryPUFW8hzOBATpBPkV/view?usp=sharing',
-  ctaLabel: 'Watch Architecture & Demo Video',
-  tags: ['Architecture', 'Live demo'],
+  ctaLabel: 'Watch architecture video',
+  tags: ['Architecture'],
   duration: undefined as string | undefined, // e.g. '6 min'. Left empty on purpose.
   highlights: [
     'How a raw dump is saved instantly, then enriched in the background',

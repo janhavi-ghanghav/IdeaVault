@@ -203,7 +203,7 @@ export function HeroDemo() {
             onClick={() => setCycle(c => c + 1)}
             className="underline-offset-2 hover:text-[var(--text-1)] hover:underline"
           >
-            {cycle === 0 ? 'Play demo' : 'Replay'}
+            {cycle === 0 ? 'Play example' : 'Replay'}
           </button>
         )}
       </div>
