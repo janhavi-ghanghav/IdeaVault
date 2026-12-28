@@ -7,7 +7,7 @@ import './responsive.css'
 
 export const metadata: Metadata = {
   title: 'IdeaVault',
-  description: 'Your Personal Clarity OS',
+  description: 'Your messy ideas, turned into plans.',
 }
 
 export const viewport: Viewport = {
